@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+.spur-volume/
+.DS_Store

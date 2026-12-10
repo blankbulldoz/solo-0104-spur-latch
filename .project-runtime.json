@@ -1,0 +1,74 @@
+{
+  "language": "Python + HTML/CSS/JavaScript",
+  "project_shape": "fullstack",
+  "source_extensions": [
+    ".py",
+    ".html",
+    ".css",
+    ".js"
+  ],
+  "build_command": "python3 -m compileall -q spurlatch examples",
+  "testing": "deferred",
+  "workflow_checks": [
+    {
+      "workflow_id": "allocate",
+      "command": "python3 examples/walkthrough.py allocate"
+    },
+    {
+      "workflow_id": "dual",
+      "command": "python3 examples/walkthrough.py dual"
+    },
+    {
+      "workflow_id": "handoff",
+      "command": "python3 examples/walkthrough.py handoff"
+    },
+    {
+      "workflow_id": "permit",
+      "command": "python3 examples/walkthrough.py permit"
+    },
+    {
+      "workflow_id": "renew",
+      "command": "python3 examples/walkthrough.py renew"
+    },
+    {
+      "workflow_id": "release",
+      "command": "python3 examples/walkthrough.py release"
+    },
+    {
+      "workflow_id": "clock",
+      "command": "python3 examples/walkthrough.py clock"
+    },
+    {
+      "workflow_id": "views",
+      "command": "python3 examples/walkthrough.py views"
+    },
+    {
+      "workflow_id": "flush",
+      "command": "python3 examples/walkthrough.py flush"
+    },
+    {
+      "workflow_id": "compact",
+      "command": "python3 examples/walkthrough.py compact"
+    },
+    {
+      "workflow_id": "concurrent",
+      "command": "python3 examples/walkthrough.py concurrent"
+    },
+    {
+      "workflow_id": "ownership",
+      "command": "python3 examples/walkthrough.py ownership"
+    },
+    {
+      "workflow_id": "recovery",
+      "command": "python3 examples/walkthrough.py recovery"
+    },
+    {
+      "workflow_id": "truncation",
+      "command": "python3 examples/walkthrough.py truncation"
+    },
+    {
+      "workflow_id": "refusal",
+      "command": "python3 examples/walkthrough.py refusal"
+    }
+  ]
+}

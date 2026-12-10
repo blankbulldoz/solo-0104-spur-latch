@@ -1,0 +1,411 @@
+{
+  "name": "岔栓 SpurLatch",
+  "slug": "spur-latch",
+  "description": "为共享设备写入方签发并交接字节区间的独占写权",
+  "primary_interface": "HTTP 服务与同源浏览器写权操作界面",
+  "project_shape": "fullstack",
+  "project_domain": "系统与存储",
+  "project_subdirection": "WAL/LSM 并发与崩溃恢复",
+  "modules": [
+    {
+      "id": "wire",
+      "name": "接口协议",
+      "owns": "参数白名单、状态码和输入边界",
+      "paths": [
+        "spurlatch/http/body.py",
+        "spurlatch/http/routes.py",
+        "spurlatch/http/commands.py",
+        "spurlatch/http/server.py"
+      ]
+    },
+    {
+      "id": "range",
+      "name": "区间规则",
+      "owns": "票据标识、范围互斥与交接分裂",
+      "paths": [
+        "spurlatch/domain/interval.py",
+        "spurlatch/domain/input.py",
+        "spurlatch/domain/grant.py",
+        "spurlatch/domain/changes.py"
+      ]
+    },
+    {
+      "id": "authority",
+      "name": "写入许可",
+      "owns": "当前票据、卷时钟和其覆盖事实",
+      "paths": [
+        "spurlatch/domain/authority.py"
+      ]
+    },
+    {
+      "id": "views",
+      "name": "版本读取",
+      "owns": "固定读柄、版本选择和跨层读",
+      "paths": [
+        "spurlatch/domain/views.py",
+        "spurlatch/disk/state.py",
+        "spurlatch/disk/index.py"
+      ]
+    },
+    {
+      "id": "volume",
+      "name": "卷提交与所有权",
+      "owns": "提交序号、独占卷与写入状态",
+      "paths": [
+        "spurlatch/volume.py",
+        "spurlatch/disk/locking.py",
+        "spurlatch/__main__.py"
+      ]
+    },
+    {
+      "id": "wal",
+      "name": "日志持久化",
+      "owns": "事务帧、校验、同步、活动日志段",
+      "paths": [
+        "spurlatch/disk/row.py",
+        "spurlatch/disk/transaction.py",
+        "spurlatch/disk/frame.py",
+        "spurlatch/disk/wal.py",
+        "spurlatch/disk/syncio.py"
+      ]
+    },
+    {
+      "id": "runs",
+      "name": "有序段与清单",
+      "owns": "段上版本、摘要、耐久水位与引用关系",
+      "paths": [
+        "spurlatch/disk/segment.py",
+        "spurlatch/disk/catalog.py",
+        "spurlatch/disk/encode.py"
+      ]
+    },
+    {
+      "id": "maintenance",
+      "name": "后台发布",
+      "owns": "维护状态、冻结、保留版本和回收边界",
+      "paths": [
+        "spurlatch/maintenance.py",
+        "spurlatch/jobs.py",
+        "spurlatch/disk/merge.py"
+      ]
+    },
+    {
+      "id": "replay",
+      "name": "重开",
+      "owns": "尾部及提交连续性、落段水位、恢复报告",
+      "paths": [
+        "spurlatch/disk/replay.py"
+      ]
+    },
+    {
+      "id": "desk",
+      "name": "浏览器操作",
+      "owns": "票据申请与复核、视图指示、段维护入口",
+      "paths": [
+        "web/index.html",
+        "web/desk.js",
+        "web/map.js",
+        "web/wire.js",
+        "web/surface.css"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "allocate",
+      "name": "范围申请",
+      "entry": "POST /obtain",
+      "success": "确认票据且相接端点可分配",
+      "failure": "真实重叠返回 occupied",
+      "module_ids": [
+        "range",
+        "authority",
+        "views",
+        "volume",
+        "wal"
+      ],
+      "steps": [
+        "经 POST /obtain 读取或提交单域申请",
+        "核对被占用范围、回执及活动表一致"
+      ],
+      "verification": "python3 examples/walkthrough.py allocate"
+    },
+    {
+      "id": "dual",
+      "name": "设备域隔离",
+      "entry": "POST /obtain",
+      "success": "异域同地址可同时持有",
+      "failure": "换回同域会冲突",
+      "module_ids": [
+        "range",
+        "authority",
+        "views",
+        "volume",
+        "wal"
+      ],
+      "steps": [
+        "经 POST /obtain 读取或提交域身份",
+        "核对相同地址在两域分别核验"
+      ],
+      "verification": "python3 examples/walkthrough.py dual"
+    },
+    {
+      "id": "handoff",
+      "name": "交接子区间",
+      "entry": "POST /transfer",
+      "success": "接收片及残片在同一提交可见",
+      "failure": "域内票据失效或范围越界时不得推进",
+      "module_ids": [
+        "range",
+        "authority",
+        "views",
+        "volume",
+        "wal"
+      ],
+      "steps": [
+        "经 POST /transfer 读取或提交交接片",
+        "核对历史一张票，现行三张票"
+      ],
+      "verification": "python3 examples/walkthrough.py handoff"
+    },
+    {
+      "id": "permit",
+      "name": "在线许可",
+      "entry": "POST /permit",
+      "success": "当前票覆盖全段则允许",
+      "failure": "相邻一字节越界即拒绝",
+      "module_ids": [
+        "wire",
+        "authority",
+        "views",
+        "range"
+      ],
+      "steps": [
+        "经 POST /permit 读取或提交覆盖判定",
+        "核对跨界结果 outside_ticket 不推进版本"
+      ],
+      "verification": "python3 examples/walkthrough.py permit"
+    },
+    {
+      "id": "renew",
+      "name": "票据续期",
+      "entry": "POST /renew",
+      "success": "票号保持，现行期限延长",
+      "failure": "到期票拒绝续期",
+      "module_ids": [
+        "range",
+        "authority",
+        "views",
+        "volume",
+        "wal"
+      ],
+      "steps": [
+        "经 POST /renew 读取或提交有效期限",
+        "核对固定读仍见两张旧期限"
+      ],
+      "verification": "python3 examples/walkthrough.py renew"
+    },
+    {
+      "id": "release",
+      "name": "注销与重新分配",
+      "entry": "POST /release",
+      "success": "释放后他方可再申请",
+      "failure": "旧票重复释放拒绝",
+      "module_ids": [
+        "range",
+        "authority",
+        "views",
+        "volume",
+        "wal"
+      ],
+      "steps": [
+        "经 POST /release 读取或提交票据注销",
+        "核对旧许可拒绝而新票入表"
+      ],
+      "verification": "python3 examples/walkthrough.py release"
+    },
+    {
+      "id": "clock",
+      "name": "推进逻辑时钟",
+      "entry": "POST /clock",
+      "success": "恰到期限时到期",
+      "failure": "等于旧时钟不可推进",
+      "module_ids": [
+        "range",
+        "authority",
+        "views",
+        "volume",
+        "wal"
+      ],
+      "steps": [
+        "经 POST /clock 读取或提交逻辑时钟",
+        "核对时钟 8 与 9 的旧票和许可对照"
+      ],
+      "verification": "python3 examples/walkthrough.py clock"
+    },
+    {
+      "id": "views",
+      "name": "固定及释放读视图",
+      "entry": "POST /pin + GET /grants",
+      "success": "历史视图使用固定时钟",
+      "failure": "释放后查询读柄返回 404",
+      "module_ids": [
+        "wire",
+        "views",
+        "authority",
+        "volume",
+        "desk"
+      ],
+      "steps": [
+        "经 POST /pin + GET /grants 读取或提交读视图",
+        "核对过期票在旧视图仍出现"
+      ],
+      "verification": "python3 examples/walkthrough.py views"
+    },
+    {
+      "id": "flush",
+      "name": "冻结并刷段",
+      "entry": "POST /flush",
+      "success": "日志覆盖后段成为活读源",
+      "failure": "无待刷版本不增加段",
+      "module_ids": [
+        "wal",
+        "runs",
+        "views",
+        "maintenance",
+        "volume"
+      ],
+      "steps": [
+        "经 POST /flush 读取或提交有序段",
+        "核对两次刷段耐久水位相同但入段数不同"
+      ],
+      "verification": "python3 examples/walkthrough.py flush"
+    },
+    {
+      "id": "compact",
+      "name": "压实固定视图",
+      "entry": "POST /compact",
+      "success": "压实后固定和现行看见各自内容",
+      "failure": "放弃读柄后可移除仅其依赖的历史",
+      "module_ids": [
+        "runs",
+        "views",
+        "maintenance",
+        "authority"
+      ],
+      "steps": [
+        "经 POST /compact 读取或提交压实任务",
+        "核对单段保留版本数受读柄影响"
+      ],
+      "verification": "python3 examples/walkthrough.py compact"
+    },
+    {
+      "id": "concurrent",
+      "name": "维护期间的并发申请",
+      "entry": "POST /compact + POST /obtain",
+      "success": "相交申请只有一个成功，同域相离均成功",
+      "failure": "相交失手返回 occupied",
+      "module_ids": [
+        "runs",
+        "range",
+        "volume",
+        "maintenance",
+        "authority",
+        "views"
+      ],
+      "steps": [
+        "经 POST /compact + POST /obtain 读取或提交并发裁决",
+        "核对成功数一笔或四笔，固定视图相同"
+      ],
+      "verification": "python3 examples/walkthrough.py concurrent"
+    },
+    {
+      "id": "ownership",
+      "name": "卷接管",
+      "entry": "GET /ready + 重新启动",
+      "success": "同目录释放后可接手旧票",
+      "failure": "同时启动第二所有者失败",
+      "module_ids": [
+        "volume",
+        "replay",
+        "wal",
+        "wire"
+      ],
+      "steps": [
+        "经 GET /ready + 重新启动 读取或提交进程锁",
+        "核对竞争者退出码与接管后许可"
+      ],
+      "verification": "python3 examples/walkthrough.py ownership"
+    },
+    {
+      "id": "recovery",
+      "name": "重放确认事务",
+      "entry": "进程重开 + GET /status",
+      "success": "交接与时钟重放后完整保留",
+      "failure": "提交缺口拒绝重开",
+      "module_ids": [
+        "volume",
+        "replay",
+        "wal",
+        "runs",
+        "views"
+      ],
+      "steps": [
+        "经 进程重开 + GET /status 读取或提交提交回放",
+        "核对两次许可、修订与时钟一致"
+      ],
+      "verification": "python3 examples/walkthrough.py recovery"
+    },
+    {
+      "id": "truncation",
+      "name": "恢复不完整日志尾",
+      "entry": "重开尾部短帧卷",
+      "success": "保留完整帧且只首次移除尾字节",
+      "failure": "封闭段短帧不可截",
+      "module_ids": [
+        "replay",
+        "wal",
+        "runs",
+        "volume"
+      ],
+      "steps": [
+        "经 重开尾部短帧卷 读取或提交活动日志尾",
+        "核对恢复报告先见尾字节再见 0"
+      ],
+      "verification": "python3 examples/walkthrough.py truncation"
+    },
+    {
+      "id": "refusal",
+      "name": "拒绝不可用的段",
+      "entry": "重开缺失段的卷",
+      "success": "正常段卷可开放许可检查",
+      "failure": "引用段缺失时无就绪端口",
+      "module_ids": [
+        "runs",
+        "replay",
+        "volume",
+        "wire"
+      ],
+      "steps": [
+        "经 重开缺失段的卷 读取或提交清单引用",
+        "核对退出码与开放状态分离"
+      ],
+      "verification": "python3 examples/walkthrough.py refusal"
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      "batch_transaction",
+      "authorization",
+      "lineage",
+      "time_semantics",
+      "delete_removal",
+      "snapshot_consistency",
+      "versioning_audit",
+      "concurrency",
+      "resource_lifecycle",
+      "recovery_rollback",
+      "error_propagation"
+    ]
+  }
+}

@@ -1,0 +1,2670 @@
+{
+  "task_source_schema_version": 1,
+  "cc_feedback_profile": "cc-feedback-2611",
+  "project_domain": "系统与存储",
+  "project_subdirection": "WAL/LSM 并发与崩溃恢复",
+  "supported_task_types": [
+    "功能开发",
+    "代码重构",
+    "功能优化",
+    "质量保障",
+    "项目维护",
+    "技术讨论",
+    "问题排查与诊断",
+    "部署运维",
+    "泛Agent需求"
+  ],
+  "type_coverage": {
+    "功能开发": {
+      "status": "supported",
+      "reason": "区间冲突、时间、可见性和凭票许可形成可复用的新增写权能力依据。",
+      "source_anchors": [
+        "spurlatch/domain/changes.py",
+        "spurlatch/volume.py"
+      ]
+    },
+    "Bugfix": {
+      "status": "no_verified_defect",
+      "reason": "已按服务契约验证半开排他、撤旧签新及尾部恢复，当前未发现可入题的真实缺陷。",
+      "source_anchors": [
+        "spurlatch/disk/replay.py"
+      ]
+    },
+    "代码重构": {
+      "status": "supported",
+      "reason": "可重新安排现行许可和历史范围扫描的共用版本解析职责，保留处理不同读时钟的公开契约。",
+      "source_anchors": [
+        "spurlatch/domain/authority.py",
+        "spurlatch/disk/state.py",
+        "spurlatch/domain/views.py"
+      ]
+    },
+    "功能优化": {
+      "status": "supported",
+      "reason": "已实现单段交接、全段许可和逐票续期，均有复演样例可支撑行为迭代。",
+      "source_anchors": [
+        "spurlatch/domain/changes.py",
+        "spurlatch/http/commands.py"
+      ]
+    },
+    "依赖升级与迁移": {
+      "status": "unsupported",
+      "reason": "存在 V1 帧、段和清单兼容锚点，尚无业务上指定的替换存储格式或目标依赖。",
+      "source_anchors": [
+        "spurlatch/disk/frame.py",
+        "spurlatch/disk/catalog.py"
+      ]
+    },
+    "质量保障": {
+      "status": "supported",
+      "reason": "WAL、段与清单交错可从独立卷和真实进程构造并从许可端观察。",
+      "source_anchors": [
+        "spurlatch/disk/replay.py",
+        "examples/walkthrough.py"
+      ]
+    },
+    "项目维护": {
+      "status": "supported",
+      "reason": "可整理断电值守的卷处置文档，需同时查加载失败和可重开的不同边界。",
+      "source_anchors": [
+        "PROJECT_SPEC.md",
+        "spurlatch/disk/replay.py",
+        "spurlatch/disk/catalog.py"
+      ]
+    },
+    "技术讨论": {
+      "status": "supported",
+      "reason": "可在多读柄持有和重复变更上比较压实保留方式，并以可见性和恢复工作量证明结论。",
+      "source_anchors": [
+        "spurlatch/disk/merge.py",
+        "spurlatch/domain/views.py"
+      ]
+    },
+    "问题排查与诊断": {
+      "status": "supported",
+      "reason": "可构造旧票、到期、丢段等实盘症状，区分从有效性、时钟和选取卷产生的差异。",
+      "source_anchors": [
+        "spurlatch/domain/authority.py",
+        "spurlatch/disk/replay.py",
+        "examples/walkthrough.py"
+      ]
+    },
+    "部署运维": {
+      "status": "supported",
+      "reason": "卷锁、重放与就绪端点可用于交接窗口的真实部署。",
+      "source_anchors": [
+        "spurlatch/disk/locking.py",
+        "spurlatch/http/routes.py",
+        "spurlatch/__main__.py"
+      ]
+    },
+    "泛Agent需求": {
+      "status": "supported",
+      "reason": "现场持久卷和真实调用方回执可作为独立输入制作跨介质的只读核验清册。",
+      "source_anchors": [
+        "examples/client.py",
+        "spurlatch/domain/authority.py",
+        "spurlatch/disk/replay.py"
+      ]
+    }
+  },
+  "prompt_contract": {
+    "schema_version": 1,
+    "mode": "integrated",
+    "baseline_tier": "deep-task-ready",
+    "generation_scope": {
+      "mode": "all_supported"
+    },
+    "maximum_project_prompts": 10,
+    "minimum_active_prompts": {},
+    "minimum_anchors": {
+      "功能开发": 15,
+      "功能优化": 15,
+      "质量保障": 15,
+      "部署运维": 15,
+      "泛Agent需求": 15
+    },
+    "capacity_floor": {
+      "modules": 8,
+      "workflows": 10,
+      "mechanisms": 8,
+      "entities": 8,
+      "state_machines": 5,
+      "extension_seams": 12,
+      "tension_points": 10
+    }
+  },
+  "entities": [
+    {
+      "id": "arena",
+      "label": "设备域",
+      "relations": [
+        "活动票据属于一个域"
+      ],
+      "invariants": [
+        "不同域互不阻挡"
+      ]
+    },
+    {
+      "id": "ticket",
+      "label": "写权票",
+      "relations": [
+        "票据绑定一个范围和期限"
+      ],
+      "invariants": [
+        "交接使原票从现行表撤销"
+      ]
+    },
+    {
+      "id": "span",
+      "label": "区间",
+      "relations": [
+        "单张票含一个连续范围"
+      ],
+      "invariants": [
+        "区间左闭右开"
+      ]
+    },
+    {
+      "id": "clock",
+      "label": "逻辑时钟",
+      "relations": [
+        "时钟同票据版本一起读取"
+      ],
+      "invariants": [
+        "时间只能持久前行"
+      ]
+    },
+    {
+      "id": "view",
+      "label": "固定视图",
+      "relations": [
+        "每个视图绑定一项卷序号"
+      ],
+      "invariants": [
+        "不跨进程保留"
+      ]
+    },
+    {
+      "id": "txn",
+      "label": "已确认变更",
+      "relations": [
+        "记录事务与成员行"
+      ],
+      "invariants": [
+        "同一序号内有效变更原子可见"
+      ]
+    },
+    {
+      "id": "tip",
+      "label": "活动日志",
+      "relations": [
+        "日志在段清单之前保有确认事实"
+      ],
+      "invariants": [
+        "仅最新日志允许短尾"
+      ]
+    },
+    {
+      "id": "segment",
+      "label": "不可变段",
+      "relations": [
+        "清单引用段名及摘要"
+      ],
+      "invariants": [
+        "段文件不会就地改写"
+      ]
+    },
+    {
+      "id": "catalog",
+      "label": "段清单",
+      "relations": [
+        "清单绑定一组段和刷段水位"
+      ],
+      "invariants": [
+        "先同步输出再发布清单"
+      ]
+    },
+    {
+      "id": "job",
+      "label": "维护任务",
+      "relations": [
+        "后台任务独占段发布顺序"
+      ],
+      "invariants": [
+        "在线提交可在段准备阶段继续"
+      ]
+    }
+  ],
+  "state_machines": [
+    {
+      "subject": "ticket",
+      "states": [
+        "active",
+        "released",
+        "expired"
+      ],
+      "transitions": [
+        "active->released",
+        "active->expired"
+      ],
+      "invariants": [
+        "续期和交接要求旧票在现行时钟下活动"
+      ]
+    },
+    {
+      "subject": "view",
+      "states": [
+        "unpinned",
+        "pinned",
+        "released"
+      ],
+      "transitions": [
+        "unpinned->pinned",
+        "pinned->released"
+      ],
+      "invariants": [
+        "固定期间的版本只能由读柄决定"
+      ]
+    },
+    {
+      "subject": "tip",
+      "states": [
+        "active",
+        "sealed",
+        "covered",
+        "reclaimed"
+      ],
+      "transitions": [
+        "active->sealed",
+        "sealed->covered",
+        "covered->reclaimed"
+      ],
+      "invariants": [
+        "只有其事务全被段覆盖才能回收"
+      ]
+    },
+    {
+      "subject": "segment",
+      "states": [
+        "prepared",
+        "published",
+        "obsolete",
+        "reclaimed"
+      ],
+      "transitions": [
+        "prepared->published",
+        "published->obsolete",
+        "obsolete->reclaimed"
+      ],
+      "invariants": [
+        "清单中的可见段不能回收"
+      ]
+    },
+    {
+      "subject": "job",
+      "states": [
+        "queued",
+        "running",
+        "completed",
+        "failed"
+      ],
+      "transitions": [
+        "queued->running",
+        "running->completed",
+        "running->failed"
+      ],
+      "invariants": [
+        "同一卷至多一个后台发布者"
+      ]
+    }
+  ],
+  "extension_seams": [
+    {
+      "id": "allocate",
+      "anchor": "单域申请",
+      "entry": "POST /obtain",
+      "distinct_outcome": "被占用范围、回执及活动表一致",
+      "mechanism": "batch_transaction"
+    },
+    {
+      "id": "dual",
+      "anchor": "域身份",
+      "entry": "POST /obtain",
+      "distinct_outcome": "相同地址在两域分别核验",
+      "mechanism": "authorization"
+    },
+    {
+      "id": "handoff",
+      "anchor": "交接片",
+      "entry": "POST /transfer",
+      "distinct_outcome": "历史一张票，现行三张票",
+      "mechanism": "lineage"
+    },
+    {
+      "id": "permit",
+      "anchor": "覆盖判定",
+      "entry": "POST /permit",
+      "distinct_outcome": "跨界结果 outside_ticket 不推进版本",
+      "mechanism": "authorization"
+    },
+    {
+      "id": "renew",
+      "anchor": "有效期限",
+      "entry": "POST /renew",
+      "distinct_outcome": "固定读仍见两张旧期限",
+      "mechanism": "time_semantics"
+    },
+    {
+      "id": "release",
+      "anchor": "票据注销",
+      "entry": "POST /release",
+      "distinct_outcome": "旧许可拒绝而新票入表",
+      "mechanism": "delete_removal"
+    },
+    {
+      "id": "clock",
+      "anchor": "逻辑时钟",
+      "entry": "POST /clock",
+      "distinct_outcome": "时钟 8 与 9 的旧票和许可对照",
+      "mechanism": "time_semantics"
+    },
+    {
+      "id": "views",
+      "anchor": "读视图",
+      "entry": "POST /pin + GET /grants",
+      "distinct_outcome": "过期票在旧视图仍出现",
+      "mechanism": "snapshot_consistency"
+    },
+    {
+      "id": "flush",
+      "anchor": "有序段",
+      "entry": "POST /flush",
+      "distinct_outcome": "两次刷段耐久水位相同但入段数不同",
+      "mechanism": "versioning_audit"
+    },
+    {
+      "id": "compact",
+      "anchor": "压实任务",
+      "entry": "POST /compact",
+      "distinct_outcome": "单段保留版本数受读柄影响",
+      "mechanism": "snapshot_consistency"
+    },
+    {
+      "id": "concurrent",
+      "anchor": "并发裁决",
+      "entry": "POST /compact + POST /obtain",
+      "distinct_outcome": "成功数一笔或四笔，固定视图相同",
+      "mechanism": "concurrency"
+    },
+    {
+      "id": "ownership",
+      "anchor": "进程锁",
+      "entry": "GET /ready + 重新启动",
+      "distinct_outcome": "竞争者退出码与接管后许可",
+      "mechanism": "resource_lifecycle"
+    },
+    {
+      "id": "recovery",
+      "anchor": "提交回放",
+      "entry": "进程重开 + GET /status",
+      "distinct_outcome": "两次许可、修订与时钟一致",
+      "mechanism": "recovery_rollback"
+    },
+    {
+      "id": "truncation",
+      "anchor": "活动日志尾",
+      "entry": "重开尾部短帧卷",
+      "distinct_outcome": "恢复报告先见尾字节再见 0",
+      "mechanism": "recovery_rollback"
+    },
+    {
+      "id": "refusal",
+      "anchor": "清单引用",
+      "entry": "重开缺失段的卷",
+      "distinct_outcome": "退出码与开放状态分离",
+      "mechanism": "error_propagation"
+    }
+  ],
+  "tension_points": [
+    {
+      "workflow_id": "allocate",
+      "description": "同域活动区间只能相接",
+      "observable_failure": "真实重叠返回 occupied"
+    },
+    {
+      "workflow_id": "dual",
+      "description": "票据归属约束按域解释",
+      "observable_failure": "换回同域会冲突"
+    },
+    {
+      "workflow_id": "handoff",
+      "description": "旧票撤销和新片签发同一提交",
+      "observable_failure": "域内票据失效或范围越界时不得推进"
+    },
+    {
+      "workflow_id": "permit",
+      "description": "整段许可不越出票据边界",
+      "observable_failure": "相邻一字节越界即拒绝"
+    },
+    {
+      "workflow_id": "renew",
+      "description": "末刻已到期的票不可更新",
+      "observable_failure": "到期票拒绝续期"
+    },
+    {
+      "workflow_id": "release",
+      "description": "旧票禁止操作新写权",
+      "observable_failure": "旧票重复释放拒绝"
+    },
+    {
+      "workflow_id": "clock",
+      "description": "到期列表与活动表同一时钟",
+      "observable_failure": "等于旧时钟不可推进"
+    },
+    {
+      "workflow_id": "views",
+      "description": "读柄和现行票据授权分离",
+      "observable_failure": "释放后查询读柄返回 404"
+    },
+    {
+      "workflow_id": "flush",
+      "description": "先持久段清单再回收日志",
+      "observable_failure": "无待刷版本不增加段"
+    },
+    {
+      "workflow_id": "compact",
+      "description": "保留遮蔽当前旧票的墓碑",
+      "observable_failure": "放弃读柄后可移除仅其依赖的历史"
+    },
+    {
+      "workflow_id": "concurrent",
+      "description": "压实不移动读柄且写入按提交序排列",
+      "observable_failure": "相交失手返回 occupied"
+    },
+    {
+      "workflow_id": "ownership",
+      "description": "卷只允许一个进程持有写入口",
+      "observable_failure": "同时启动第二所有者失败"
+    },
+    {
+      "workflow_id": "recovery",
+      "description": "确认交接和时钟可重复恢复",
+      "observable_failure": "提交缺口拒绝重开"
+    },
+    {
+      "workflow_id": "truncation",
+      "description": "尾部未完成提交不可见",
+      "observable_failure": "封闭段短帧不可截"
+    },
+    {
+      "workflow_id": "refusal",
+      "description": "无法确定落段事实时拒绝服务",
+      "observable_failure": "引用段缺失时无就绪端口"
+    }
+  ],
+  "capability_families": [
+    {
+      "family": "范围申请",
+      "occupied_by": [
+        "单域申请"
+      ],
+      "available": true
+    },
+    {
+      "family": "设备域隔离",
+      "occupied_by": [
+        "域身份"
+      ],
+      "available": true
+    },
+    {
+      "family": "交接子区间",
+      "occupied_by": [
+        "交接片"
+      ],
+      "available": true
+    },
+    {
+      "family": "在线许可",
+      "occupied_by": [
+        "覆盖判定"
+      ],
+      "available": true
+    },
+    {
+      "family": "票据续期",
+      "occupied_by": [
+        "有效期限"
+      ],
+      "available": true
+    },
+    {
+      "family": "注销与重新分配",
+      "occupied_by": [
+        "票据注销"
+      ],
+      "available": true
+    },
+    {
+      "family": "推进逻辑时钟",
+      "occupied_by": [
+        "逻辑时钟"
+      ],
+      "available": true
+    },
+    {
+      "family": "固定及释放读视图",
+      "occupied_by": [
+        "读视图"
+      ],
+      "available": true
+    },
+    {
+      "family": "冻结并刷段",
+      "occupied_by": [
+        "有序段"
+      ],
+      "available": true
+    },
+    {
+      "family": "压实固定视图",
+      "occupied_by": [
+        "压实任务"
+      ],
+      "available": true
+    },
+    {
+      "family": "维护期间的并发申请",
+      "occupied_by": [
+        "并发裁决"
+      ],
+      "available": true
+    },
+    {
+      "family": "卷接管",
+      "occupied_by": [
+        "进程锁"
+      ],
+      "available": true
+    },
+    {
+      "family": "重放确认事务",
+      "occupied_by": [
+        "提交回放"
+      ],
+      "available": true
+    },
+    {
+      "family": "恢复不完整日志尾",
+      "occupied_by": [
+        "活动日志尾"
+      ],
+      "available": true
+    },
+    {
+      "family": "拒绝不可用的段",
+      "occupied_by": [
+        "清单引用"
+      ],
+      "available": true
+    }
+  ],
+  "prompt_anchors": [
+    {
+      "id": "1-allocate",
+      "task_type": "功能开发",
+      "capability_family": "范围申请",
+      "subject": "单域申请",
+      "state": "相接或相交",
+      "invariant": "同域活动区间只能相接",
+      "observable": "被占用范围、回执及活动表一致",
+      "primary_mechanism": "batch_transaction",
+      "workflow_ids": [
+        "allocate"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py"
+        ],
+        "functions": [
+          "obtain"
+        ]
+      },
+      "extension_seam_id": "allocate"
+    },
+    {
+      "id": "1-dual",
+      "task_type": "功能开发",
+      "capability_family": "设备域隔离",
+      "subject": "域身份",
+      "state": "同一地址在两域",
+      "invariant": "票据归属约束按域解释",
+      "observable": "相同地址在两域分别核验",
+      "primary_mechanism": "authorization",
+      "workflow_ids": [
+        "dual"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py",
+        "spurlatch/domain/authority.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py",
+          "spurlatch/domain/authority.py"
+        ],
+        "functions": [
+          "conflicts"
+        ]
+      },
+      "extension_seam_id": "dual"
+    },
+    {
+      "id": "1-handoff",
+      "task_type": "功能开发",
+      "capability_family": "交接子区间",
+      "subject": "交接片",
+      "state": "原票有效且含残片",
+      "invariant": "旧票撤销和新片签发同一提交",
+      "observable": "历史一张票，现行三张票",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "handoff"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py"
+        ],
+        "functions": [
+          "transfer"
+        ]
+      },
+      "extension_seam_id": "handoff"
+    },
+    {
+      "id": "1-permit",
+      "task_type": "功能开发",
+      "capability_family": "在线许可",
+      "subject": "覆盖判定",
+      "state": "持票读取区间",
+      "invariant": "整段许可不越出票据边界",
+      "observable": "跨界结果 outside_ticket 不推进版本",
+      "primary_mechanism": "authorization",
+      "workflow_ids": [
+        "permit"
+      ],
+      "source_anchors": [
+        "spurlatch/http/routes.py",
+        "spurlatch/http/commands.py",
+        "spurlatch/domain/authority.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/http/routes.py",
+          "spurlatch/http/commands.py",
+          "spurlatch/domain/authority.py"
+        ],
+        "functions": [
+          "permit"
+        ]
+      },
+      "extension_seam_id": "permit"
+    },
+    {
+      "id": "1-renew",
+      "task_type": "功能开发",
+      "capability_family": "票据续期",
+      "subject": "有效期限",
+      "state": "一票到期另一票有效",
+      "invariant": "末刻已到期的票不可更新",
+      "observable": "固定读仍见两张旧期限",
+      "primary_mechanism": "time_semantics",
+      "workflow_ids": [
+        "renew"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py"
+        ],
+        "functions": [
+          "renew"
+        ]
+      },
+      "extension_seam_id": "renew"
+    },
+    {
+      "id": "1-release",
+      "task_type": "功能开发",
+      "capability_family": "注销与重新分配",
+      "subject": "票据注销",
+      "state": "同范围已换票",
+      "invariant": "旧票禁止操作新写权",
+      "observable": "旧许可拒绝而新票入表",
+      "primary_mechanism": "delete_removal",
+      "workflow_ids": [
+        "release"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py",
+        "spurlatch/domain/views.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py",
+          "spurlatch/domain/views.py"
+        ],
+        "functions": [
+          "release"
+        ]
+      },
+      "extension_seam_id": "release"
+    },
+    {
+      "id": "1-clock",
+      "task_type": "功能开发",
+      "capability_family": "推进逻辑时钟",
+      "subject": "逻辑时钟",
+      "state": "距离到期差一个刻度",
+      "invariant": "到期列表与活动表同一时钟",
+      "observable": "时钟 8 与 9 的旧票和许可对照",
+      "primary_mechanism": "time_semantics",
+      "workflow_ids": [
+        "clock"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py"
+        ],
+        "functions": [
+          "advance"
+        ]
+      },
+      "extension_seam_id": "clock"
+    },
+    {
+      "id": "1-views",
+      "task_type": "功能开发",
+      "capability_family": "固定及释放读视图",
+      "subject": "读视图",
+      "state": "卷继续推进",
+      "invariant": "读柄和现行票据授权分离",
+      "observable": "过期票在旧视图仍出现",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "views"
+      ],
+      "source_anchors": [
+        "spurlatch/http/routes.py",
+        "spurlatch/domain/views.py",
+        "spurlatch/volume.py",
+        "web/index.html",
+        "web/desk.js"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/http/routes.py",
+          "spurlatch/domain/views.py",
+          "spurlatch/volume.py",
+          "web/index.html",
+          "web/desk.js"
+        ],
+        "functions": [
+          "pin"
+        ]
+      },
+      "extension_seam_id": "views"
+    },
+    {
+      "id": "1-flush",
+      "task_type": "功能开发",
+      "capability_family": "冻结并刷段",
+      "subject": "有序段",
+      "state": "内存层待刷或空",
+      "invariant": "先持久段清单再回收日志",
+      "observable": "两次刷段耐久水位相同但入段数不同",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "flush"
+      ],
+      "source_anchors": [
+        "spurlatch/volume.py",
+        "spurlatch/__main__.py",
+        "spurlatch/disk/wal.py",
+        "spurlatch/disk/syncio.py",
+        "spurlatch/maintenance.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/volume.py",
+          "spurlatch/__main__.py",
+          "spurlatch/disk/wal.py",
+          "spurlatch/disk/syncio.py",
+          "spurlatch/maintenance.py"
+        ],
+        "functions": [
+          "flush"
+        ]
+      },
+      "extension_seam_id": "flush"
+    },
+    {
+      "id": "1-compact",
+      "task_type": "功能开发",
+      "capability_family": "压实固定视图",
+      "subject": "压实任务",
+      "state": "持有旧视图或已释放",
+      "invariant": "保留遮蔽当前旧票的墓碑",
+      "observable": "单段保留版本数受读柄影响",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "compact"
+      ],
+      "source_anchors": [
+        "spurlatch/maintenance.py",
+        "spurlatch/disk/merge.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/maintenance.py",
+          "spurlatch/disk/merge.py"
+        ],
+        "functions": [
+          "retained_rows"
+        ]
+      },
+      "extension_seam_id": "compact"
+    },
+    {
+      "id": "1-concurrent",
+      "task_type": "功能开发",
+      "capability_family": "维护期间的并发申请",
+      "subject": "并发裁决",
+      "state": "四路争用或分散",
+      "invariant": "压实不移动读柄且写入按提交序排列",
+      "observable": "成功数一笔或四笔，固定视图相同",
+      "primary_mechanism": "concurrency",
+      "workflow_ids": [
+        "concurrent"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py",
+        "spurlatch/volume.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py",
+          "spurlatch/volume.py"
+        ],
+        "functions": [
+          "change"
+        ]
+      },
+      "extension_seam_id": "concurrent"
+    },
+    {
+      "id": "1-ownership",
+      "task_type": "功能开发",
+      "capability_family": "卷接管",
+      "subject": "进程锁",
+      "state": "旧进程在场或释放",
+      "invariant": "卷只允许一个进程持有写入口",
+      "observable": "竞争者退出码与接管后许可",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "ownership"
+      ],
+      "source_anchors": [
+        "spurlatch/volume.py",
+        "spurlatch/disk/locking.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/volume.py",
+          "spurlatch/disk/locking.py"
+        ],
+        "functions": [
+          "VolumeLock"
+        ]
+      },
+      "extension_seam_id": "ownership"
+    },
+    {
+      "id": "1-recovery",
+      "task_type": "功能开发",
+      "capability_family": "重放确认事务",
+      "subject": "提交回放",
+      "state": "确认后进程终止",
+      "invariant": "确认交接和时钟可重复恢复",
+      "observable": "两次许可、修订与时钟一致",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "recovery"
+      ],
+      "source_anchors": [
+        "spurlatch/volume.py",
+        "spurlatch/disk/replay.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/volume.py",
+          "spurlatch/disk/replay.py"
+        ],
+        "functions": [
+          "reopen"
+        ]
+      },
+      "extension_seam_id": "recovery"
+    },
+    {
+      "id": "1-truncation",
+      "task_type": "功能开发",
+      "capability_family": "恢复不完整日志尾",
+      "subject": "活动日志尾",
+      "state": "最新帧只有一段头",
+      "invariant": "尾部未完成提交不可见",
+      "observable": "恢复报告先见尾字节再见 0",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "truncation"
+      ],
+      "source_anchors": [
+        "spurlatch/disk/wal.py",
+        "spurlatch/disk/replay.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/disk/wal.py",
+          "spurlatch/disk/replay.py"
+        ],
+        "functions": [
+          "load_tip"
+        ]
+      },
+      "extension_seam_id": "truncation"
+    },
+    {
+      "id": "1-refusal",
+      "task_type": "功能开发",
+      "capability_family": "拒绝不可用的段",
+      "subject": "清单引用",
+      "state": "已发布段不在场",
+      "invariant": "无法确定落段事实时拒绝服务",
+      "observable": "退出码与开放状态分离",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "refusal"
+      ],
+      "source_anchors": [
+        "spurlatch/disk/segment.py",
+        "spurlatch/disk/catalog.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/disk/segment.py",
+          "spurlatch/disk/catalog.py"
+        ],
+        "functions": [
+          "read_segment"
+        ]
+      },
+      "extension_seam_id": "refusal"
+    },
+    {
+      "id": "2-allocate",
+      "task_type": "功能优化",
+      "capability_family": "范围申请",
+      "subject": "单域申请",
+      "state": "相接或相交",
+      "invariant": "同域活动区间只能相接",
+      "observable": "被占用范围、回执及活动表一致",
+      "primary_mechanism": "batch_transaction",
+      "workflow_ids": [
+        "allocate"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py"
+        ],
+        "functions": [
+          "obtain"
+        ]
+      },
+      "extension_seam_id": "allocate"
+    },
+    {
+      "id": "2-dual",
+      "task_type": "功能优化",
+      "capability_family": "设备域隔离",
+      "subject": "域身份",
+      "state": "同一地址在两域",
+      "invariant": "票据归属约束按域解释",
+      "observable": "相同地址在两域分别核验",
+      "primary_mechanism": "authorization",
+      "workflow_ids": [
+        "dual"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py",
+        "spurlatch/domain/authority.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py",
+          "spurlatch/domain/authority.py"
+        ],
+        "functions": [
+          "conflicts"
+        ]
+      },
+      "extension_seam_id": "dual"
+    },
+    {
+      "id": "2-handoff",
+      "task_type": "功能优化",
+      "capability_family": "交接子区间",
+      "subject": "交接片",
+      "state": "原票有效且含残片",
+      "invariant": "旧票撤销和新片签发同一提交",
+      "observable": "历史一张票，现行三张票",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "handoff"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py"
+        ],
+        "functions": [
+          "transfer"
+        ]
+      },
+      "extension_seam_id": "handoff"
+    },
+    {
+      "id": "2-permit",
+      "task_type": "功能优化",
+      "capability_family": "在线许可",
+      "subject": "覆盖判定",
+      "state": "持票读取区间",
+      "invariant": "整段许可不越出票据边界",
+      "observable": "跨界结果 outside_ticket 不推进版本",
+      "primary_mechanism": "authorization",
+      "workflow_ids": [
+        "permit"
+      ],
+      "source_anchors": [
+        "spurlatch/http/routes.py",
+        "spurlatch/http/commands.py",
+        "spurlatch/domain/authority.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/http/routes.py",
+          "spurlatch/http/commands.py",
+          "spurlatch/domain/authority.py"
+        ],
+        "functions": [
+          "permit"
+        ]
+      },
+      "extension_seam_id": "permit"
+    },
+    {
+      "id": "2-renew",
+      "task_type": "功能优化",
+      "capability_family": "票据续期",
+      "subject": "有效期限",
+      "state": "一票到期另一票有效",
+      "invariant": "末刻已到期的票不可更新",
+      "observable": "固定读仍见两张旧期限",
+      "primary_mechanism": "time_semantics",
+      "workflow_ids": [
+        "renew"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py"
+        ],
+        "functions": [
+          "renew"
+        ]
+      },
+      "extension_seam_id": "renew"
+    },
+    {
+      "id": "2-release",
+      "task_type": "功能优化",
+      "capability_family": "注销与重新分配",
+      "subject": "票据注销",
+      "state": "同范围已换票",
+      "invariant": "旧票禁止操作新写权",
+      "observable": "旧许可拒绝而新票入表",
+      "primary_mechanism": "delete_removal",
+      "workflow_ids": [
+        "release"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py",
+        "spurlatch/domain/views.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py",
+          "spurlatch/domain/views.py"
+        ],
+        "functions": [
+          "release"
+        ]
+      },
+      "extension_seam_id": "release"
+    },
+    {
+      "id": "2-clock",
+      "task_type": "功能优化",
+      "capability_family": "推进逻辑时钟",
+      "subject": "逻辑时钟",
+      "state": "距离到期差一个刻度",
+      "invariant": "到期列表与活动表同一时钟",
+      "observable": "时钟 8 与 9 的旧票和许可对照",
+      "primary_mechanism": "time_semantics",
+      "workflow_ids": [
+        "clock"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py"
+        ],
+        "functions": [
+          "advance"
+        ]
+      },
+      "extension_seam_id": "clock"
+    },
+    {
+      "id": "2-views",
+      "task_type": "功能优化",
+      "capability_family": "固定及释放读视图",
+      "subject": "读视图",
+      "state": "卷继续推进",
+      "invariant": "读柄和现行票据授权分离",
+      "observable": "过期票在旧视图仍出现",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "views"
+      ],
+      "source_anchors": [
+        "spurlatch/http/routes.py",
+        "spurlatch/domain/views.py",
+        "spurlatch/volume.py",
+        "web/index.html",
+        "web/desk.js"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/http/routes.py",
+          "spurlatch/domain/views.py",
+          "spurlatch/volume.py",
+          "web/index.html",
+          "web/desk.js"
+        ],
+        "functions": [
+          "pin"
+        ]
+      },
+      "extension_seam_id": "views"
+    },
+    {
+      "id": "2-flush",
+      "task_type": "功能优化",
+      "capability_family": "冻结并刷段",
+      "subject": "有序段",
+      "state": "内存层待刷或空",
+      "invariant": "先持久段清单再回收日志",
+      "observable": "两次刷段耐久水位相同但入段数不同",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "flush"
+      ],
+      "source_anchors": [
+        "spurlatch/volume.py",
+        "spurlatch/__main__.py",
+        "spurlatch/disk/wal.py",
+        "spurlatch/disk/syncio.py",
+        "spurlatch/maintenance.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/volume.py",
+          "spurlatch/__main__.py",
+          "spurlatch/disk/wal.py",
+          "spurlatch/disk/syncio.py",
+          "spurlatch/maintenance.py"
+        ],
+        "functions": [
+          "flush"
+        ]
+      },
+      "extension_seam_id": "flush"
+    },
+    {
+      "id": "2-compact",
+      "task_type": "功能优化",
+      "capability_family": "压实固定视图",
+      "subject": "压实任务",
+      "state": "持有旧视图或已释放",
+      "invariant": "保留遮蔽当前旧票的墓碑",
+      "observable": "单段保留版本数受读柄影响",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "compact"
+      ],
+      "source_anchors": [
+        "spurlatch/maintenance.py",
+        "spurlatch/disk/merge.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/maintenance.py",
+          "spurlatch/disk/merge.py"
+        ],
+        "functions": [
+          "retained_rows"
+        ]
+      },
+      "extension_seam_id": "compact"
+    },
+    {
+      "id": "2-concurrent",
+      "task_type": "功能优化",
+      "capability_family": "维护期间的并发申请",
+      "subject": "并发裁决",
+      "state": "四路争用或分散",
+      "invariant": "压实不移动读柄且写入按提交序排列",
+      "observable": "成功数一笔或四笔，固定视图相同",
+      "primary_mechanism": "concurrency",
+      "workflow_ids": [
+        "concurrent"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py",
+        "spurlatch/volume.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py",
+          "spurlatch/volume.py"
+        ],
+        "functions": [
+          "change"
+        ]
+      },
+      "extension_seam_id": "concurrent"
+    },
+    {
+      "id": "2-ownership",
+      "task_type": "功能优化",
+      "capability_family": "卷接管",
+      "subject": "进程锁",
+      "state": "旧进程在场或释放",
+      "invariant": "卷只允许一个进程持有写入口",
+      "observable": "竞争者退出码与接管后许可",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "ownership"
+      ],
+      "source_anchors": [
+        "spurlatch/volume.py",
+        "spurlatch/disk/locking.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/volume.py",
+          "spurlatch/disk/locking.py"
+        ],
+        "functions": [
+          "VolumeLock"
+        ]
+      },
+      "extension_seam_id": "ownership"
+    },
+    {
+      "id": "2-recovery",
+      "task_type": "功能优化",
+      "capability_family": "重放确认事务",
+      "subject": "提交回放",
+      "state": "确认后进程终止",
+      "invariant": "确认交接和时钟可重复恢复",
+      "observable": "两次许可、修订与时钟一致",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "recovery"
+      ],
+      "source_anchors": [
+        "spurlatch/volume.py",
+        "spurlatch/disk/replay.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/volume.py",
+          "spurlatch/disk/replay.py"
+        ],
+        "functions": [
+          "reopen"
+        ]
+      },
+      "extension_seam_id": "recovery"
+    },
+    {
+      "id": "2-truncation",
+      "task_type": "功能优化",
+      "capability_family": "恢复不完整日志尾",
+      "subject": "活动日志尾",
+      "state": "最新帧只有一段头",
+      "invariant": "尾部未完成提交不可见",
+      "observable": "恢复报告先见尾字节再见 0",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "truncation"
+      ],
+      "source_anchors": [
+        "spurlatch/disk/wal.py",
+        "spurlatch/disk/replay.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/disk/wal.py",
+          "spurlatch/disk/replay.py"
+        ],
+        "functions": [
+          "load_tip"
+        ]
+      },
+      "extension_seam_id": "truncation"
+    },
+    {
+      "id": "2-refusal",
+      "task_type": "功能优化",
+      "capability_family": "拒绝不可用的段",
+      "subject": "清单引用",
+      "state": "已发布段不在场",
+      "invariant": "无法确定落段事实时拒绝服务",
+      "observable": "退出码与开放状态分离",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "refusal"
+      ],
+      "source_anchors": [
+        "spurlatch/disk/segment.py",
+        "spurlatch/disk/catalog.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/disk/segment.py",
+          "spurlatch/disk/catalog.py"
+        ],
+        "functions": [
+          "read_segment"
+        ]
+      },
+      "extension_seam_id": "refusal"
+    },
+    {
+      "id": "3-allocate",
+      "task_type": "质量保障",
+      "capability_family": "范围申请",
+      "subject": "单域申请",
+      "state": "相接或相交",
+      "invariant": "同域活动区间只能相接",
+      "observable": "被占用范围、回执及活动表一致",
+      "primary_mechanism": "batch_transaction",
+      "workflow_ids": [
+        "allocate"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py"
+        ],
+        "functions": [
+          "obtain"
+        ]
+      },
+      "extension_seam_id": "allocate"
+    },
+    {
+      "id": "3-dual",
+      "task_type": "质量保障",
+      "capability_family": "设备域隔离",
+      "subject": "域身份",
+      "state": "同一地址在两域",
+      "invariant": "票据归属约束按域解释",
+      "observable": "相同地址在两域分别核验",
+      "primary_mechanism": "authorization",
+      "workflow_ids": [
+        "dual"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py",
+        "spurlatch/domain/authority.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py",
+          "spurlatch/domain/authority.py"
+        ],
+        "functions": [
+          "conflicts"
+        ]
+      },
+      "extension_seam_id": "dual"
+    },
+    {
+      "id": "3-handoff",
+      "task_type": "质量保障",
+      "capability_family": "交接子区间",
+      "subject": "交接片",
+      "state": "原票有效且含残片",
+      "invariant": "旧票撤销和新片签发同一提交",
+      "observable": "历史一张票，现行三张票",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "handoff"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py"
+        ],
+        "functions": [
+          "transfer"
+        ]
+      },
+      "extension_seam_id": "handoff"
+    },
+    {
+      "id": "3-permit",
+      "task_type": "质量保障",
+      "capability_family": "在线许可",
+      "subject": "覆盖判定",
+      "state": "持票读取区间",
+      "invariant": "整段许可不越出票据边界",
+      "observable": "跨界结果 outside_ticket 不推进版本",
+      "primary_mechanism": "authorization",
+      "workflow_ids": [
+        "permit"
+      ],
+      "source_anchors": [
+        "spurlatch/http/routes.py",
+        "spurlatch/http/commands.py",
+        "spurlatch/domain/authority.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/http/routes.py",
+          "spurlatch/http/commands.py",
+          "spurlatch/domain/authority.py"
+        ],
+        "functions": [
+          "permit"
+        ]
+      },
+      "extension_seam_id": "permit"
+    },
+    {
+      "id": "3-renew",
+      "task_type": "质量保障",
+      "capability_family": "票据续期",
+      "subject": "有效期限",
+      "state": "一票到期另一票有效",
+      "invariant": "末刻已到期的票不可更新",
+      "observable": "固定读仍见两张旧期限",
+      "primary_mechanism": "time_semantics",
+      "workflow_ids": [
+        "renew"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py"
+        ],
+        "functions": [
+          "renew"
+        ]
+      },
+      "extension_seam_id": "renew"
+    },
+    {
+      "id": "3-release",
+      "task_type": "质量保障",
+      "capability_family": "注销与重新分配",
+      "subject": "票据注销",
+      "state": "同范围已换票",
+      "invariant": "旧票禁止操作新写权",
+      "observable": "旧许可拒绝而新票入表",
+      "primary_mechanism": "delete_removal",
+      "workflow_ids": [
+        "release"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py",
+        "spurlatch/domain/views.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py",
+          "spurlatch/domain/views.py"
+        ],
+        "functions": [
+          "release"
+        ]
+      },
+      "extension_seam_id": "release"
+    },
+    {
+      "id": "3-clock",
+      "task_type": "质量保障",
+      "capability_family": "推进逻辑时钟",
+      "subject": "逻辑时钟",
+      "state": "距离到期差一个刻度",
+      "invariant": "到期列表与活动表同一时钟",
+      "observable": "时钟 8 与 9 的旧票和许可对照",
+      "primary_mechanism": "time_semantics",
+      "workflow_ids": [
+        "clock"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py"
+        ],
+        "functions": [
+          "advance"
+        ]
+      },
+      "extension_seam_id": "clock"
+    },
+    {
+      "id": "3-views",
+      "task_type": "质量保障",
+      "capability_family": "固定及释放读视图",
+      "subject": "读视图",
+      "state": "卷继续推进",
+      "invariant": "读柄和现行票据授权分离",
+      "observable": "过期票在旧视图仍出现",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "views"
+      ],
+      "source_anchors": [
+        "spurlatch/http/routes.py",
+        "spurlatch/domain/views.py",
+        "spurlatch/volume.py",
+        "web/index.html",
+        "web/desk.js"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/http/routes.py",
+          "spurlatch/domain/views.py",
+          "spurlatch/volume.py",
+          "web/index.html",
+          "web/desk.js"
+        ],
+        "functions": [
+          "pin"
+        ]
+      },
+      "extension_seam_id": "views"
+    },
+    {
+      "id": "3-flush",
+      "task_type": "质量保障",
+      "capability_family": "冻结并刷段",
+      "subject": "有序段",
+      "state": "内存层待刷或空",
+      "invariant": "先持久段清单再回收日志",
+      "observable": "两次刷段耐久水位相同但入段数不同",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "flush"
+      ],
+      "source_anchors": [
+        "spurlatch/volume.py",
+        "spurlatch/__main__.py",
+        "spurlatch/disk/wal.py",
+        "spurlatch/disk/syncio.py",
+        "spurlatch/maintenance.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/volume.py",
+          "spurlatch/__main__.py",
+          "spurlatch/disk/wal.py",
+          "spurlatch/disk/syncio.py",
+          "spurlatch/maintenance.py"
+        ],
+        "functions": [
+          "flush"
+        ]
+      },
+      "extension_seam_id": "flush"
+    },
+    {
+      "id": "3-compact",
+      "task_type": "质量保障",
+      "capability_family": "压实固定视图",
+      "subject": "压实任务",
+      "state": "持有旧视图或已释放",
+      "invariant": "保留遮蔽当前旧票的墓碑",
+      "observable": "单段保留版本数受读柄影响",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "compact"
+      ],
+      "source_anchors": [
+        "spurlatch/maintenance.py",
+        "spurlatch/disk/merge.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/maintenance.py",
+          "spurlatch/disk/merge.py"
+        ],
+        "functions": [
+          "retained_rows"
+        ]
+      },
+      "extension_seam_id": "compact"
+    },
+    {
+      "id": "3-concurrent",
+      "task_type": "质量保障",
+      "capability_family": "维护期间的并发申请",
+      "subject": "并发裁决",
+      "state": "四路争用或分散",
+      "invariant": "压实不移动读柄且写入按提交序排列",
+      "observable": "成功数一笔或四笔，固定视图相同",
+      "primary_mechanism": "concurrency",
+      "workflow_ids": [
+        "concurrent"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py",
+        "spurlatch/volume.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py",
+          "spurlatch/volume.py"
+        ],
+        "functions": [
+          "change"
+        ]
+      },
+      "extension_seam_id": "concurrent"
+    },
+    {
+      "id": "3-ownership",
+      "task_type": "质量保障",
+      "capability_family": "卷接管",
+      "subject": "进程锁",
+      "state": "旧进程在场或释放",
+      "invariant": "卷只允许一个进程持有写入口",
+      "observable": "竞争者退出码与接管后许可",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "ownership"
+      ],
+      "source_anchors": [
+        "spurlatch/volume.py",
+        "spurlatch/disk/locking.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/volume.py",
+          "spurlatch/disk/locking.py"
+        ],
+        "functions": [
+          "VolumeLock"
+        ]
+      },
+      "extension_seam_id": "ownership"
+    },
+    {
+      "id": "3-recovery",
+      "task_type": "质量保障",
+      "capability_family": "重放确认事务",
+      "subject": "提交回放",
+      "state": "确认后进程终止",
+      "invariant": "确认交接和时钟可重复恢复",
+      "observable": "两次许可、修订与时钟一致",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "recovery"
+      ],
+      "source_anchors": [
+        "spurlatch/volume.py",
+        "spurlatch/disk/replay.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/volume.py",
+          "spurlatch/disk/replay.py"
+        ],
+        "functions": [
+          "reopen"
+        ]
+      },
+      "extension_seam_id": "recovery"
+    },
+    {
+      "id": "3-truncation",
+      "task_type": "质量保障",
+      "capability_family": "恢复不完整日志尾",
+      "subject": "活动日志尾",
+      "state": "最新帧只有一段头",
+      "invariant": "尾部未完成提交不可见",
+      "observable": "恢复报告先见尾字节再见 0",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "truncation"
+      ],
+      "source_anchors": [
+        "spurlatch/disk/wal.py",
+        "spurlatch/disk/replay.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/disk/wal.py",
+          "spurlatch/disk/replay.py"
+        ],
+        "functions": [
+          "load_tip"
+        ]
+      },
+      "extension_seam_id": "truncation"
+    },
+    {
+      "id": "3-refusal",
+      "task_type": "质量保障",
+      "capability_family": "拒绝不可用的段",
+      "subject": "清单引用",
+      "state": "已发布段不在场",
+      "invariant": "无法确定落段事实时拒绝服务",
+      "observable": "退出码与开放状态分离",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "refusal"
+      ],
+      "source_anchors": [
+        "spurlatch/disk/segment.py",
+        "spurlatch/disk/catalog.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/disk/segment.py",
+          "spurlatch/disk/catalog.py"
+        ],
+        "functions": [
+          "read_segment"
+        ]
+      },
+      "extension_seam_id": "refusal"
+    },
+    {
+      "id": "4-allocate",
+      "task_type": "部署运维",
+      "capability_family": "范围申请",
+      "subject": "单域申请",
+      "state": "相接或相交",
+      "invariant": "同域活动区间只能相接",
+      "observable": "被占用范围、回执及活动表一致",
+      "primary_mechanism": "batch_transaction",
+      "workflow_ids": [
+        "allocate"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py"
+        ],
+        "functions": [
+          "obtain"
+        ]
+      },
+      "extension_seam_id": "allocate"
+    },
+    {
+      "id": "4-dual",
+      "task_type": "部署运维",
+      "capability_family": "设备域隔离",
+      "subject": "域身份",
+      "state": "同一地址在两域",
+      "invariant": "票据归属约束按域解释",
+      "observable": "相同地址在两域分别核验",
+      "primary_mechanism": "authorization",
+      "workflow_ids": [
+        "dual"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py",
+        "spurlatch/domain/authority.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py",
+          "spurlatch/domain/authority.py"
+        ],
+        "functions": [
+          "conflicts"
+        ]
+      },
+      "extension_seam_id": "dual"
+    },
+    {
+      "id": "4-handoff",
+      "task_type": "部署运维",
+      "capability_family": "交接子区间",
+      "subject": "交接片",
+      "state": "原票有效且含残片",
+      "invariant": "旧票撤销和新片签发同一提交",
+      "observable": "历史一张票，现行三张票",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "handoff"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py"
+        ],
+        "functions": [
+          "transfer"
+        ]
+      },
+      "extension_seam_id": "handoff"
+    },
+    {
+      "id": "4-permit",
+      "task_type": "部署运维",
+      "capability_family": "在线许可",
+      "subject": "覆盖判定",
+      "state": "持票读取区间",
+      "invariant": "整段许可不越出票据边界",
+      "observable": "跨界结果 outside_ticket 不推进版本",
+      "primary_mechanism": "authorization",
+      "workflow_ids": [
+        "permit"
+      ],
+      "source_anchors": [
+        "spurlatch/http/routes.py",
+        "spurlatch/http/commands.py",
+        "spurlatch/domain/authority.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/http/routes.py",
+          "spurlatch/http/commands.py",
+          "spurlatch/domain/authority.py"
+        ],
+        "functions": [
+          "permit"
+        ]
+      },
+      "extension_seam_id": "permit"
+    },
+    {
+      "id": "4-renew",
+      "task_type": "部署运维",
+      "capability_family": "票据续期",
+      "subject": "有效期限",
+      "state": "一票到期另一票有效",
+      "invariant": "末刻已到期的票不可更新",
+      "observable": "固定读仍见两张旧期限",
+      "primary_mechanism": "time_semantics",
+      "workflow_ids": [
+        "renew"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py"
+        ],
+        "functions": [
+          "renew"
+        ]
+      },
+      "extension_seam_id": "renew"
+    },
+    {
+      "id": "4-release",
+      "task_type": "部署运维",
+      "capability_family": "注销与重新分配",
+      "subject": "票据注销",
+      "state": "同范围已换票",
+      "invariant": "旧票禁止操作新写权",
+      "observable": "旧许可拒绝而新票入表",
+      "primary_mechanism": "delete_removal",
+      "workflow_ids": [
+        "release"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py",
+        "spurlatch/domain/views.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py",
+          "spurlatch/domain/views.py"
+        ],
+        "functions": [
+          "release"
+        ]
+      },
+      "extension_seam_id": "release"
+    },
+    {
+      "id": "4-clock",
+      "task_type": "部署运维",
+      "capability_family": "推进逻辑时钟",
+      "subject": "逻辑时钟",
+      "state": "距离到期差一个刻度",
+      "invariant": "到期列表与活动表同一时钟",
+      "observable": "时钟 8 与 9 的旧票和许可对照",
+      "primary_mechanism": "time_semantics",
+      "workflow_ids": [
+        "clock"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py"
+        ],
+        "functions": [
+          "advance"
+        ]
+      },
+      "extension_seam_id": "clock"
+    },
+    {
+      "id": "4-views",
+      "task_type": "部署运维",
+      "capability_family": "固定及释放读视图",
+      "subject": "读视图",
+      "state": "卷继续推进",
+      "invariant": "读柄和现行票据授权分离",
+      "observable": "过期票在旧视图仍出现",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "views"
+      ],
+      "source_anchors": [
+        "spurlatch/http/routes.py",
+        "spurlatch/domain/views.py",
+        "spurlatch/volume.py",
+        "web/index.html",
+        "web/desk.js"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/http/routes.py",
+          "spurlatch/domain/views.py",
+          "spurlatch/volume.py",
+          "web/index.html",
+          "web/desk.js"
+        ],
+        "functions": [
+          "pin"
+        ]
+      },
+      "extension_seam_id": "views"
+    },
+    {
+      "id": "4-flush",
+      "task_type": "部署运维",
+      "capability_family": "冻结并刷段",
+      "subject": "有序段",
+      "state": "内存层待刷或空",
+      "invariant": "先持久段清单再回收日志",
+      "observable": "两次刷段耐久水位相同但入段数不同",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "flush"
+      ],
+      "source_anchors": [
+        "spurlatch/volume.py",
+        "spurlatch/__main__.py",
+        "spurlatch/disk/wal.py",
+        "spurlatch/disk/syncio.py",
+        "spurlatch/maintenance.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/volume.py",
+          "spurlatch/__main__.py",
+          "spurlatch/disk/wal.py",
+          "spurlatch/disk/syncio.py",
+          "spurlatch/maintenance.py"
+        ],
+        "functions": [
+          "flush"
+        ]
+      },
+      "extension_seam_id": "flush"
+    },
+    {
+      "id": "4-compact",
+      "task_type": "部署运维",
+      "capability_family": "压实固定视图",
+      "subject": "压实任务",
+      "state": "持有旧视图或已释放",
+      "invariant": "保留遮蔽当前旧票的墓碑",
+      "observable": "单段保留版本数受读柄影响",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "compact"
+      ],
+      "source_anchors": [
+        "spurlatch/maintenance.py",
+        "spurlatch/disk/merge.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/maintenance.py",
+          "spurlatch/disk/merge.py"
+        ],
+        "functions": [
+          "retained_rows"
+        ]
+      },
+      "extension_seam_id": "compact"
+    },
+    {
+      "id": "4-concurrent",
+      "task_type": "部署运维",
+      "capability_family": "维护期间的并发申请",
+      "subject": "并发裁决",
+      "state": "四路争用或分散",
+      "invariant": "压实不移动读柄且写入按提交序排列",
+      "observable": "成功数一笔或四笔，固定视图相同",
+      "primary_mechanism": "concurrency",
+      "workflow_ids": [
+        "concurrent"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py",
+        "spurlatch/volume.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py",
+          "spurlatch/volume.py"
+        ],
+        "functions": [
+          "change"
+        ]
+      },
+      "extension_seam_id": "concurrent"
+    },
+    {
+      "id": "4-ownership",
+      "task_type": "部署运维",
+      "capability_family": "卷接管",
+      "subject": "进程锁",
+      "state": "旧进程在场或释放",
+      "invariant": "卷只允许一个进程持有写入口",
+      "observable": "竞争者退出码与接管后许可",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "ownership"
+      ],
+      "source_anchors": [
+        "spurlatch/volume.py",
+        "spurlatch/disk/locking.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/volume.py",
+          "spurlatch/disk/locking.py"
+        ],
+        "functions": [
+          "VolumeLock"
+        ]
+      },
+      "extension_seam_id": "ownership"
+    },
+    {
+      "id": "4-recovery",
+      "task_type": "部署运维",
+      "capability_family": "重放确认事务",
+      "subject": "提交回放",
+      "state": "确认后进程终止",
+      "invariant": "确认交接和时钟可重复恢复",
+      "observable": "两次许可、修订与时钟一致",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "recovery"
+      ],
+      "source_anchors": [
+        "spurlatch/volume.py",
+        "spurlatch/disk/replay.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/volume.py",
+          "spurlatch/disk/replay.py"
+        ],
+        "functions": [
+          "reopen"
+        ]
+      },
+      "extension_seam_id": "recovery"
+    },
+    {
+      "id": "4-truncation",
+      "task_type": "部署运维",
+      "capability_family": "恢复不完整日志尾",
+      "subject": "活动日志尾",
+      "state": "最新帧只有一段头",
+      "invariant": "尾部未完成提交不可见",
+      "observable": "恢复报告先见尾字节再见 0",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "truncation"
+      ],
+      "source_anchors": [
+        "spurlatch/disk/wal.py",
+        "spurlatch/disk/replay.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/disk/wal.py",
+          "spurlatch/disk/replay.py"
+        ],
+        "functions": [
+          "load_tip"
+        ]
+      },
+      "extension_seam_id": "truncation"
+    },
+    {
+      "id": "4-refusal",
+      "task_type": "部署运维",
+      "capability_family": "拒绝不可用的段",
+      "subject": "清单引用",
+      "state": "已发布段不在场",
+      "invariant": "无法确定落段事实时拒绝服务",
+      "observable": "退出码与开放状态分离",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "refusal"
+      ],
+      "source_anchors": [
+        "spurlatch/disk/segment.py",
+        "spurlatch/disk/catalog.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/disk/segment.py",
+          "spurlatch/disk/catalog.py"
+        ],
+        "functions": [
+          "read_segment"
+        ]
+      },
+      "extension_seam_id": "refusal"
+    },
+    {
+      "id": "5-allocate",
+      "task_type": "泛Agent需求",
+      "capability_family": "范围申请",
+      "subject": "单域申请",
+      "state": "相接或相交",
+      "invariant": "同域活动区间只能相接",
+      "observable": "被占用范围、回执及活动表一致",
+      "primary_mechanism": "batch_transaction",
+      "workflow_ids": [
+        "allocate"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py"
+        ],
+        "functions": [
+          "obtain"
+        ]
+      },
+      "extension_seam_id": "allocate"
+    },
+    {
+      "id": "5-dual",
+      "task_type": "泛Agent需求",
+      "capability_family": "设备域隔离",
+      "subject": "域身份",
+      "state": "同一地址在两域",
+      "invariant": "票据归属约束按域解释",
+      "observable": "相同地址在两域分别核验",
+      "primary_mechanism": "authorization",
+      "workflow_ids": [
+        "dual"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py",
+        "spurlatch/domain/authority.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py",
+          "spurlatch/domain/authority.py"
+        ],
+        "functions": [
+          "conflicts"
+        ]
+      },
+      "extension_seam_id": "dual"
+    },
+    {
+      "id": "5-handoff",
+      "task_type": "泛Agent需求",
+      "capability_family": "交接子区间",
+      "subject": "交接片",
+      "state": "原票有效且含残片",
+      "invariant": "旧票撤销和新片签发同一提交",
+      "observable": "历史一张票，现行三张票",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "handoff"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py"
+        ],
+        "functions": [
+          "transfer"
+        ]
+      },
+      "extension_seam_id": "handoff"
+    },
+    {
+      "id": "5-permit",
+      "task_type": "泛Agent需求",
+      "capability_family": "在线许可",
+      "subject": "覆盖判定",
+      "state": "持票读取区间",
+      "invariant": "整段许可不越出票据边界",
+      "observable": "跨界结果 outside_ticket 不推进版本",
+      "primary_mechanism": "authorization",
+      "workflow_ids": [
+        "permit"
+      ],
+      "source_anchors": [
+        "spurlatch/http/routes.py",
+        "spurlatch/http/commands.py",
+        "spurlatch/domain/authority.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/http/routes.py",
+          "spurlatch/http/commands.py",
+          "spurlatch/domain/authority.py"
+        ],
+        "functions": [
+          "permit"
+        ]
+      },
+      "extension_seam_id": "permit"
+    },
+    {
+      "id": "5-renew",
+      "task_type": "泛Agent需求",
+      "capability_family": "票据续期",
+      "subject": "有效期限",
+      "state": "一票到期另一票有效",
+      "invariant": "末刻已到期的票不可更新",
+      "observable": "固定读仍见两张旧期限",
+      "primary_mechanism": "time_semantics",
+      "workflow_ids": [
+        "renew"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py"
+        ],
+        "functions": [
+          "renew"
+        ]
+      },
+      "extension_seam_id": "renew"
+    },
+    {
+      "id": "5-release",
+      "task_type": "泛Agent需求",
+      "capability_family": "注销与重新分配",
+      "subject": "票据注销",
+      "state": "同范围已换票",
+      "invariant": "旧票禁止操作新写权",
+      "observable": "旧许可拒绝而新票入表",
+      "primary_mechanism": "delete_removal",
+      "workflow_ids": [
+        "release"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py",
+        "spurlatch/domain/views.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py",
+          "spurlatch/domain/views.py"
+        ],
+        "functions": [
+          "release"
+        ]
+      },
+      "extension_seam_id": "release"
+    },
+    {
+      "id": "5-clock",
+      "task_type": "泛Agent需求",
+      "capability_family": "推进逻辑时钟",
+      "subject": "逻辑时钟",
+      "state": "距离到期差一个刻度",
+      "invariant": "到期列表与活动表同一时钟",
+      "observable": "时钟 8 与 9 的旧票和许可对照",
+      "primary_mechanism": "time_semantics",
+      "workflow_ids": [
+        "clock"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py"
+        ],
+        "functions": [
+          "advance"
+        ]
+      },
+      "extension_seam_id": "clock"
+    },
+    {
+      "id": "5-views",
+      "task_type": "泛Agent需求",
+      "capability_family": "固定及释放读视图",
+      "subject": "读视图",
+      "state": "卷继续推进",
+      "invariant": "读柄和现行票据授权分离",
+      "observable": "过期票在旧视图仍出现",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "views"
+      ],
+      "source_anchors": [
+        "spurlatch/http/routes.py",
+        "spurlatch/domain/views.py",
+        "spurlatch/volume.py",
+        "web/index.html",
+        "web/desk.js"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/http/routes.py",
+          "spurlatch/domain/views.py",
+          "spurlatch/volume.py",
+          "web/index.html",
+          "web/desk.js"
+        ],
+        "functions": [
+          "pin"
+        ]
+      },
+      "extension_seam_id": "views"
+    },
+    {
+      "id": "5-flush",
+      "task_type": "泛Agent需求",
+      "capability_family": "冻结并刷段",
+      "subject": "有序段",
+      "state": "内存层待刷或空",
+      "invariant": "先持久段清单再回收日志",
+      "observable": "两次刷段耐久水位相同但入段数不同",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "flush"
+      ],
+      "source_anchors": [
+        "spurlatch/volume.py",
+        "spurlatch/__main__.py",
+        "spurlatch/disk/wal.py",
+        "spurlatch/disk/syncio.py",
+        "spurlatch/maintenance.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/volume.py",
+          "spurlatch/__main__.py",
+          "spurlatch/disk/wal.py",
+          "spurlatch/disk/syncio.py",
+          "spurlatch/maintenance.py"
+        ],
+        "functions": [
+          "flush"
+        ]
+      },
+      "extension_seam_id": "flush"
+    },
+    {
+      "id": "5-compact",
+      "task_type": "泛Agent需求",
+      "capability_family": "压实固定视图",
+      "subject": "压实任务",
+      "state": "持有旧视图或已释放",
+      "invariant": "保留遮蔽当前旧票的墓碑",
+      "observable": "单段保留版本数受读柄影响",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "compact"
+      ],
+      "source_anchors": [
+        "spurlatch/maintenance.py",
+        "spurlatch/disk/merge.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/maintenance.py",
+          "spurlatch/disk/merge.py"
+        ],
+        "functions": [
+          "retained_rows"
+        ]
+      },
+      "extension_seam_id": "compact"
+    },
+    {
+      "id": "5-concurrent",
+      "task_type": "泛Agent需求",
+      "capability_family": "维护期间的并发申请",
+      "subject": "并发裁决",
+      "state": "四路争用或分散",
+      "invariant": "压实不移动读柄且写入按提交序排列",
+      "observable": "成功数一笔或四笔，固定视图相同",
+      "primary_mechanism": "concurrency",
+      "workflow_ids": [
+        "concurrent"
+      ],
+      "source_anchors": [
+        "spurlatch/domain/changes.py",
+        "spurlatch/volume.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/domain/changes.py",
+          "spurlatch/volume.py"
+        ],
+        "functions": [
+          "change"
+        ]
+      },
+      "extension_seam_id": "concurrent"
+    },
+    {
+      "id": "5-ownership",
+      "task_type": "泛Agent需求",
+      "capability_family": "卷接管",
+      "subject": "进程锁",
+      "state": "旧进程在场或释放",
+      "invariant": "卷只允许一个进程持有写入口",
+      "observable": "竞争者退出码与接管后许可",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "ownership"
+      ],
+      "source_anchors": [
+        "spurlatch/volume.py",
+        "spurlatch/disk/locking.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/volume.py",
+          "spurlatch/disk/locking.py"
+        ],
+        "functions": [
+          "VolumeLock"
+        ]
+      },
+      "extension_seam_id": "ownership"
+    },
+    {
+      "id": "5-recovery",
+      "task_type": "泛Agent需求",
+      "capability_family": "重放确认事务",
+      "subject": "提交回放",
+      "state": "确认后进程终止",
+      "invariant": "确认交接和时钟可重复恢复",
+      "observable": "两次许可、修订与时钟一致",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "recovery"
+      ],
+      "source_anchors": [
+        "spurlatch/volume.py",
+        "spurlatch/disk/replay.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/volume.py",
+          "spurlatch/disk/replay.py"
+        ],
+        "functions": [
+          "reopen"
+        ]
+      },
+      "extension_seam_id": "recovery"
+    },
+    {
+      "id": "5-truncation",
+      "task_type": "泛Agent需求",
+      "capability_family": "恢复不完整日志尾",
+      "subject": "活动日志尾",
+      "state": "最新帧只有一段头",
+      "invariant": "尾部未完成提交不可见",
+      "observable": "恢复报告先见尾字节再见 0",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "truncation"
+      ],
+      "source_anchors": [
+        "spurlatch/disk/wal.py",
+        "spurlatch/disk/replay.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/disk/wal.py",
+          "spurlatch/disk/replay.py"
+        ],
+        "functions": [
+          "load_tip"
+        ]
+      },
+      "extension_seam_id": "truncation"
+    },
+    {
+      "id": "5-refusal",
+      "task_type": "泛Agent需求",
+      "capability_family": "拒绝不可用的段",
+      "subject": "清单引用",
+      "state": "已发布段不在场",
+      "invariant": "无法确定落段事实时拒绝服务",
+      "observable": "退出码与开放状态分离",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "refusal"
+      ],
+      "source_anchors": [
+        "spurlatch/disk/segment.py",
+        "spurlatch/disk/catalog.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "spurlatch/disk/segment.py",
+          "spurlatch/disk/catalog.py"
+        ],
+        "functions": [
+          "read_segment"
+        ]
+      },
+      "extension_seam_id": "refusal"
+    }
+  ]
+}

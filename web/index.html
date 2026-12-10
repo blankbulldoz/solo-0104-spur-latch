@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>岔栓 · 设备写权</title>
+  <link rel="stylesheet" href="/surface.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="brand-mark" aria-hidden="true">⌜</span><h1>岔栓</h1><span class="product">设备写权</span></div>
+    <div class="live" id="connection" role="status">正在连接</div>
+  </header>
+  <main>
+    <section class="scope" aria-label="卷状态">
+      <div><span>卷时钟</span><strong id="clock">—</strong></div>
+      <div><span>现行提交</span><strong id="revision">—</strong></div>
+      <div><span>落段水位</span><strong id="durable">—</strong></div>
+      <div><span>不可变段</span><strong id="runs">—</strong></div>
+    </section>
+    <div class="layout">
+      <section class="occupancy" aria-labelledby="occupancy-title">
+        <div class="section-head"><div><h2 id="occupancy-title">区间占用</h2><p id="view-label">现行视图</p></div>
+          <div class="actions"><button id="pin">固定读视图</button><button id="unpin" disabled>释放视图</button><button id="refresh">刷新</button></div>
+        </div>
+        <form id="filter" class="filter"><label>设备域 <input name="arena" placeholder="全部设备域" maxlength="48"></label><button>查看</button></form>
+        <div id="lanes"></div>
+        <div class="scroll"><table><thead><tr><th>设备域</th><th>字节区间</th><th>持有人</th><th>期限</th><th>票据</th></tr></thead><tbody id="grants"></tbody></table></div>
+        <p class="empty" id="empty">当前没有活动写权</p>
+      </section>
+      <section class="console" aria-labelledby="action-title">
+        <h2 id="action-title">办理写权</h2>
+        <form id="command">
+          <label>操作<select name="action" id="action"><option value="obtain">申请写权</option><option value="transfer">交接子区间</option><option value="renew">续期</option><option value="release">释放写权</option><option value="permit">核验写入</option><option value="clock">推进时钟</option></select></label>
+          <label data-field="arena">设备域<input name="arena" value="斜轨" maxlength="48"></label>
+          <label data-field="owner">持有人<input name="owner" value="折返" maxlength="48"></label>
+          <div class="range"><label data-field="start">起点（含）<input type="number" name="start" min="0" value="0"></label><label data-field="end">终点（不含）<input type="number" name="end" min="1" value="128"></label></div>
+          <label data-field="ticket">票据<input name="ticket" minlength="32" maxlength="32" spellcheck="false"></label>
+          <label data-field="until">期限<input type="number" name="until" min="1" value="20"></label>
+          <label data-field="clock">新时钟<input type="number" name="clock" min="1" value="1"></label>
+          <button class="primary">提交操作</button>
+        </form>
+        <output id="result" aria-live="polite" hidden></output>
+      </section>
+    </div>
+    <section class="maintenance" aria-labelledby="disk-title"><div><h2 id="disk-title">卷维护</h2><p id="recovery">等待读取恢复结果</p></div><div class="actions"><button data-job="flush">刷段</button><button data-job="compact">压实</button></div><output id="job" aria-live="polite"></output></section>
+  </main>
+  <script type="module" src="/desk.js"></script>
+</body>
+</html>
