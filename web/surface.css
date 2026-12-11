@@ -219,6 +219,24 @@ th,td {
   font-family:ui-monospace,monospace
 }
 
+.slips {
+  margin-top:1.3rem;
+  padding-top:1rem;
+  border-top:1px solid var(--line)
+}
+
+.slips .filter {
+  margin:.35rem 0 0
+}
+
+.slips .filter label {
+  width:auto
+}
+
+.slips tbody td:first-child {
+  font-family:ui-monospace,monospace
+}
+
 .maintenance {
   margin-top:1.2rem
 }

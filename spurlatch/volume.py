@@ -44,6 +44,8 @@ class Volume:
         with self.lock:
             self.writable()
             changes, result = operation(Authority(self.state, self.revision), *args)
+            if not changes:
+                return {'revision': self.revision, **result}
             revision = self.revision + 1
             rows = make_rows(revision, changes)
             try:
@@ -54,6 +56,18 @@ class Volume:
             self.state.active.extend(rows)
             self.revision = revision
             return {'revision': revision, **result}
+
+    def receipts(self, job=None, arena=None):
+        with self.lock:
+            state = Authority(self.state, self.revision)
+            if job is not None:
+                receipt = state.receipt(job)
+                if receipt is None:
+                    raise RequestError(404, 'unknown_receipt')
+                return {'revision': state.revision, 'clock': state.now,
+                        'receipts': [receipt.encode()]}
+            return {'revision': state.revision, 'clock': state.now,
+                    'receipts': [receipt.encode() for receipt in state.receipts(arena)]}
 
     def inspect(self, arena=None, view=None):
         with self.lock:

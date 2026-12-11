@@ -1,7 +1,8 @@
 from dataclasses import dataclass
 
 from spurlatch.domain.grant import Grant
-from spurlatch.domain.input import clock, token
+from spurlatch.domain.input import clock, label, token
+from spurlatch.domain.receipt import Receipt
 from spurlatch.errors import DamagedVolume, RequestError
 
 
@@ -33,6 +34,12 @@ class Row:
                 identity = token(key[2:])
                 if value is not None and Grant.decode(value).ticket != identity:
                     raise DamagedVolume('票据身份与版本键不一致')
+            elif isinstance(key, str) and key.startswith('r:'):
+                identity = label(key[2:])
+                if value is not None:
+                    Receipt.decode(value, revision)
+                    if value['job'] != identity:
+                        raise DamagedVolume('凭条作业号与版本键不一致')
             else:
                 raise DamagedVolume('无效版本键')
         except RequestError as exc:

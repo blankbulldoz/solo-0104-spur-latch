@@ -1,14 +1,16 @@
 import {describe, request} from './wire.js';
-import {render} from './map.js';
+import {render, renderReceipts} from './map.js';
 
 const $ = selector => document.querySelector(selector);
 const fields = {
   obtain: ['arena', 'owner', 'start', 'end', 'until'], transfer: ['ticket', 'owner', 'start', 'end'],
-  renew: ['ticket', 'until'], release: ['ticket'], permit: ['ticket', 'arena', 'start', 'end'], clock: ['clock'],
+  renew: ['ticket', 'until'], release: ['ticket'], permit: ['ticket', 'arena', 'start', 'end'],
+  clock: ['clock'], report: ['job', 'ticket', 'arena', 'start', 'end'],
 };
 const command = $('#command');
 let view = null;
 let arena = '';
+let jobFilter = '';
 let refreshVersion = 0;
 
 function toggleFields() {
@@ -38,8 +40,12 @@ async function refresh() {
   const params = new URLSearchParams();
   if (view) params.set('view', view);
   if (arena) params.set('arena', arena);
+  const slips = new URLSearchParams();
+  if (jobFilter) slips.set('job', jobFilter);
   try {
-    const [state, status] = await Promise.all([request(`grants?${params}`), request('status')]);
+    const [state, status, receipts] = await Promise.all([
+      request(`grants?${params}`), request('status'), request(`receipts?${slips}`),
+    ]);
     if (attempt !== refreshVersion) return;
     $('#connection').textContent = status.writable ? '卷在线' : '卷只读';
     $('#clock').textContent = state.clock;
@@ -51,8 +57,15 @@ async function refresh() {
     $('#unpin').disabled = !view;
     $('#recovery').textContent = `本次重开重放 ${status.recovery.replayed} 笔，截断 ${status.recovery.truncated_bytes} 字节，耗时 ${status.recovery.open_ms} 毫秒`;
     render(state.grants, select);
+    renderReceipts(receipts.receipts);
   } catch (error) {
     if (attempt !== refreshVersion) return;
+    if (jobFilter && error.code === 'unknown_receipt') {
+      jobFilter = '';
+      show(error.message, true);
+      await refresh();
+      return;
+    }
     if (view && error.code === 'unknown_view') {
       view = null;
       show(error.message, true);
@@ -78,6 +91,9 @@ command.onsubmit = async event => {
     if (kind === 'permit') show(`提交 ${value.revision}：${value.allowed ? '允许写入' : describe(value.reason)}`, !value.allowed);
     else if (kind === 'transfer') show(`交接已确认 · 提交 ${value.revision} · 接手票 ${value.recipient.ticket} · 原方残片 ${value.residuals.length} 段`);
     else if (kind === 'clock') show(`时钟已推进至 ${value.clock}，${value.expired.length} 张票据到期`);
+    else if (kind === 'report') show(value.replayed
+      ? `原凭条仍有效 · 作业 ${value.receipt.job} · [${value.receipt.start}, ${value.receipt.end}) · 登记提交 ${value.receipt.revision}`
+      : `凭条已登记 · 作业 ${value.receipt.job} · [${value.receipt.start}, ${value.receipt.end}) · 提交 ${value.revision}`);
     else show(`操作已确认 · 提交 ${value.revision}${value.grant ? ` · 票据 ${value.grant.ticket}` : ''}`);
     await refresh();
   } catch (error) { show(error.message, true); }
@@ -87,6 +103,7 @@ command.onsubmit = async event => {
 $('#action').onchange = toggleFields;
 $('#refresh').onclick = refresh;
 $('#filter').onsubmit = event => { event.preventDefault(); arena = event.currentTarget.elements.arena.value.trim(); refresh(); };
+$('#lookup').onsubmit = event => { event.preventDefault(); jobFilter = event.currentTarget.elements.job.value.trim(); refresh(); };
 $('#pin').onclick = async () => {
   $('#pin').disabled = true;
   try { view = (await request('pin', {})).view; await refresh(); }

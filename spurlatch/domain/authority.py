@@ -1,4 +1,5 @@
 from spurlatch.domain.grant import Grant
+from spurlatch.domain.receipt import Receipt
 from spurlatch.errors import RequestError
 
 CLOCK_KEY = '!clock'
@@ -6,6 +7,10 @@ CLOCK_KEY = '!clock'
 
 def grant_key(ticket):
     return f't:{ticket}'
+
+
+def receipt_key(job):
+    return f'r:{job}'
 
 
 class Authority:
@@ -32,6 +37,21 @@ class Authority:
         if not grant.active(self.now):
             return None, 'expired_ticket'
         return grant, None
+
+    def receipt(self, job):
+        row = self.state.get(receipt_key(job), self.revision)
+        if row is None or row.value is None:
+            return None
+        return Receipt.decode(row.value, row.revision)
+
+    def receipts(self, arena=None):
+        found = []
+        for row in self.state.scan(self.revision, prefix='r:'):
+            if row.value is not None:
+                receipt = Receipt.decode(row.value, row.revision)
+                if arena is None or receipt.arena == arena:
+                    found.append(receipt)
+        return sorted(found, key=lambda item: (item.job, item.arena, item.start, item.end))
 
     def require(self, ticket):
         grant, reason = self.lookup(ticket)

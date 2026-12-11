@@ -69,6 +69,10 @@
     {
       "workflow_id": "refusal",
       "command": "python3 examples/walkthrough.py refusal"
+    },
+    {
+      "workflow_id": "receipts",
+      "command": "python3 examples/walkthrough.py receipts"
     }
   ]
 }

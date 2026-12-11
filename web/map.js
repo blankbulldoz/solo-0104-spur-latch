@@ -46,3 +46,15 @@ export function render(grants, select) {
     lanes.append(lane);
   }
 }
+
+export function renderReceipts(receipts) {
+  const table = document.querySelector('#receipts');
+  table.replaceChildren();
+  document.querySelector('#no-receipts').hidden = Boolean(receipts.length);
+  for (const receipt of receipts) {
+    const row = element('tr');
+    row.append(...[receipt.job, receipt.arena, `[${receipt.start}, ${receipt.end})`, receipt.owner, receipt.revision]
+      .map(value => element('td', value)));
+    table.append(row);
+  }
+}

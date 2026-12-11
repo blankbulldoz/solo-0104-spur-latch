@@ -1,7 +1,8 @@
 from dataclasses import replace
 
-from spurlatch.domain.authority import CLOCK_KEY, grant_key
+from spurlatch.domain.authority import CLOCK_KEY, grant_key, receipt_key
 from spurlatch.domain.grant import Grant
+from spurlatch.domain.receipt import Claim, Receipt
 from spurlatch.errors import RequestError
 
 
@@ -46,3 +47,45 @@ def advance(view, now):
         raise RequestError(409, 'clock_not_advanced')
     expired = sorted(grant.ticket for grant in view.grants() if grant.until <= now)
     return {CLOCK_KEY: now}, {'clock': now, 'expired': expired}
+
+
+def report_batch(view, claims):
+    """Classify every writer report under one current view and stage new receipts."""
+    staged = {}
+    changes = {}
+    results = []
+    for index, claim in enumerate(claims):
+        existing = staged.get(claim.job) or view.receipt(claim.job)
+        if existing is not None:
+            if existing.answers(claim):
+                results.append({'index': index, 'job': claim.job, 'outcome': 'replayed',
+                                'receipt': existing.encode()})
+            else:
+                results.append({'index': index, 'job': claim.job, 'outcome': 'rejected',
+                                'error': 'receipt_conflict', 'receipt': existing.encode()})
+            continue
+        grant, reason = view.lookup(claim.ticket)
+        if reason:
+            results.append({'index': index, 'job': claim.job, 'outcome': 'rejected', 'error': reason})
+            continue
+        if grant.arena != claim.arena or not grant.span.covers(claim.span):
+            results.append({'index': index, 'job': claim.job, 'outcome': 'rejected', 'error': 'outside_ticket'})
+            continue
+        receipt = Receipt.record(claim, grant, view.now, view.revision + 1)
+        staged[claim.job] = receipt
+        changes[receipt_key(claim.job)] = receipt.encode()
+        results.append({'index': index, 'job': claim.job, 'outcome': 'confirmed',
+                        'receipt': receipt.encode()})
+    confirmed = sum(row['outcome'] == 'confirmed' for row in results)
+    replayed = sum(row['outcome'] == 'replayed' for row in results)
+    return changes, {'results': results, 'confirmed': confirmed, 'replayed': replayed,
+                     'rejected': len(results) - confirmed - replayed}
+
+
+def report(view, claim):
+    changes, result = report_batch(view, [claim])
+    row = result['results'][0]
+    if row['outcome'] == 'rejected':
+        details = {'receipt': row['receipt']} if 'receipt' in row else {}
+        raise RequestError(409, row['error'], **details)
+    return changes, {'receipt': row['receipt'], 'replayed': row['outcome'] == 'replayed'}

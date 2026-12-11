@@ -21,18 +21,19 @@
     {
       "id": "range",
       "name": "区间规则",
-      "owns": "票据标识、范围互斥与交接分裂",
+      "owns": "票据标识、范围互斥、交接分裂与完成凭条登记",
       "paths": [
         "spurlatch/domain/interval.py",
         "spurlatch/domain/input.py",
         "spurlatch/domain/grant.py",
+        "spurlatch/domain/receipt.py",
         "spurlatch/domain/changes.py"
       ]
     },
     {
       "id": "authority",
       "name": "写入许可",
-      "owns": "当前票据、卷时钟和其覆盖事实",
+      "owns": "当前票据、卷时钟、覆盖事实与凭条查询",
       "paths": [
         "spurlatch/domain/authority.py"
       ]
@@ -100,7 +101,7 @@
     {
       "id": "desk",
       "name": "浏览器操作",
-      "owns": "票据申请与复核、视图指示、段维护入口",
+      "owns": "票据申请与复核、完成凭条登记与复查、视图指示、段维护入口",
       "paths": [
         "web/index.html",
         "web/desk.js",
@@ -391,6 +392,27 @@
         "核对退出码与开放状态分离"
       ],
       "verification": "python3 examples/walkthrough.py refusal"
+    },
+    {
+      "id": "receipts",
+      "name": "登记与复查完成凭条",
+      "entry": "POST /report + POST /reports + GET /receipts",
+      "success": "有效票覆盖的上报取得可重查凭条，重开后原凭条仍可查",
+      "failure": "交接或到期后首次送达的旧票上报、同号异范围均被拒绝",
+      "module_ids": [
+        "wire",
+        "range",
+        "authority",
+        "volume",
+        "wal",
+        "views",
+        "desk"
+      ],
+      "steps": [
+        "经 POST /report + POST /reports + GET /receipts 读取或提交作业号与覆盖范围",
+        "核对 32 项上报的确认、重放与拒绝结果及重开后的凭条事实"
+      ],
+      "verification": "python3 examples/walkthrough.py receipts"
     }
   ],
   "complexity": {
