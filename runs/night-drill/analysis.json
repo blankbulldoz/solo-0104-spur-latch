@@ -1,0 +1,1997 @@
+{
+  "run_dir": "/workspace/runs/night-drill",
+  "gap_limit_seconds": 2.0,
+  "takeover_gaps": [
+    {
+      "from_instance": "old-1",
+      "to_instance": "new-1",
+      "last_allow_old_ns": 1796958682564564444,
+      "last_allow_old_iso": "2026-12-11T03:11:22.564564444",
+      "first_allow_new_ns": 1796958682659539618,
+      "first_allow_new_iso": "2026-12-11T03:11:22.659539618",
+      "gap_seconds": 0.094975,
+      "limit_seconds": 2.0,
+      "within_limit": true,
+      "interruption_count": 36,
+      "interruption_clients": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "interruption_sample": [
+        {
+          "client": 0,
+          "ts_iso": "2026-12-11T03:11:22.575419627",
+          "http_code": 503,
+          "error": null,
+          "identity": null
+        },
+        {
+          "client": 0,
+          "ts_iso": "2026-12-11T03:11:22.580888573",
+          "http_code": 503,
+          "error": null,
+          "identity": null
+        },
+        {
+          "client": 2,
+          "ts_iso": "2026-12-11T03:11:22.581597077",
+          "http_code": 503,
+          "error": null,
+          "identity": null
+        },
+        {
+          "client": 1,
+          "ts_iso": "2026-12-11T03:11:22.582379539",
+          "http_code": 503,
+          "error": null,
+          "identity": null
+        },
+        {
+          "client": 3,
+          "ts_iso": "2026-12-11T03:11:22.581949620",
+          "http_code": 503,
+          "error": null,
+          "identity": null
+        },
+        {
+          "client": 1,
+          "ts_iso": "2026-12-11T03:11:22.588377696",
+          "http_code": 503,
+          "error": null,
+          "identity": null
+        },
+        {
+          "client": 2,
+          "ts_iso": "2026-12-11T03:11:22.588465238",
+          "http_code": 503,
+          "error": null,
+          "identity": null
+        },
+        {
+          "client": 3,
+          "ts_iso": "2026-12-11T03:11:22.590109247",
+          "http_code": 503,
+          "error": null,
+          "identity": null
+        }
+      ]
+    },
+    {
+      "from_instance": "new-1",
+      "to_instance": "old-2",
+      "last_allow_old_ns": 1796958685052918528,
+      "last_allow_old_iso": "2026-12-11T03:11:25.052918528",
+      "first_allow_new_ns": 1796958685147924286,
+      "first_allow_new_iso": "2026-12-11T03:11:25.147924286",
+      "gap_seconds": 0.095006,
+      "limit_seconds": 2.0,
+      "within_limit": true,
+      "interruption_count": 41,
+      "interruption_clients": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "interruption_sample": [
+        {
+          "client": 3,
+          "ts_iso": "2026-12-11T03:11:25.063931337",
+          "http_code": 503,
+          "error": null,
+          "identity": null
+        },
+        {
+          "client": 3,
+          "ts_iso": "2026-12-11T03:11:25.065175011",
+          "http_code": 503,
+          "error": null,
+          "identity": null
+        },
+        {
+          "client": 2,
+          "ts_iso": "2026-12-11T03:11:25.066647977",
+          "http_code": 503,
+          "error": null,
+          "identity": null
+        },
+        {
+          "client": 0,
+          "ts_iso": "2026-12-11T03:11:25.069267157",
+          "http_code": 503,
+          "error": null,
+          "identity": null
+        },
+        {
+          "client": 0,
+          "ts_iso": "2026-12-11T03:11:25.069969786",
+          "http_code": 503,
+          "error": null,
+          "identity": null
+        },
+        {
+          "client": 1,
+          "ts_iso": "2026-12-11T03:11:25.072483258",
+          "http_code": 503,
+          "error": null,
+          "identity": null
+        },
+        {
+          "client": 2,
+          "ts_iso": "2026-12-11T03:11:25.073180970",
+          "http_code": 503,
+          "error": null,
+          "identity": null
+        },
+        {
+          "client": 1,
+          "ts_iso": "2026-12-11T03:11:25.074395310",
+          "http_code": 503,
+          "error": null,
+          "identity": null
+        }
+      ]
+    },
+    {
+      "from_instance": "old-2",
+      "to_instance": "new-2",
+      "last_allow_old_ns": 1796958687564226194,
+      "last_allow_old_iso": "2026-12-11T03:11:27.564226194",
+      "first_allow_new_ns": 1796958687645295960,
+      "first_allow_new_iso": "2026-12-11T03:11:27.645295960",
+      "gap_seconds": 0.08107,
+      "limit_seconds": 2.0,
+      "within_limit": true,
+      "interruption_count": 38,
+      "interruption_clients": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "interruption_sample": [
+        {
+          "client": 2,
+          "ts_iso": "2026-12-11T03:11:27.567572003",
+          "http_code": 503,
+          "error": null,
+          "identity": null
+        },
+        {
+          "client": 2,
+          "ts_iso": "2026-12-11T03:11:27.568887719",
+          "http_code": 503,
+          "error": null,
+          "identity": null
+        },
+        {
+          "client": 1,
+          "ts_iso": "2026-12-11T03:11:27.569847307",
+          "http_code": 503,
+          "error": null,
+          "identity": null
+        },
+        {
+          "client": 3,
+          "ts_iso": "2026-12-11T03:11:27.575197377",
+          "http_code": 503,
+          "error": null,
+          "identity": null
+        },
+        {
+          "client": 0,
+          "ts_iso": "2026-12-11T03:11:27.579709777",
+          "http_code": 503,
+          "error": null,
+          "identity": null
+        },
+        {
+          "client": 3,
+          "ts_iso": "2026-12-11T03:11:27.580874074",
+          "http_code": 503,
+          "error": null,
+          "identity": null
+        },
+        {
+          "client": 0,
+          "ts_iso": "2026-12-11T03:11:27.585151264",
+          "http_code": 503,
+          "error": null,
+          "identity": null
+        },
+        {
+          "client": 1,
+          "ts_iso": "2026-12-11T03:11:27.583061836",
+          "http_code": 503,
+          "error": null,
+          "identity": null
+        }
+      ]
+    }
+  ],
+  "all_gaps_within_limit": true,
+  "over_limit_takeovers": [],
+  "verdict_audit": {
+    "permit_total": 6428,
+    "permit_success_200": 6313,
+    "permit_interrupted": 115,
+    "misplaced_count": 0,
+    "misplaced_records": [],
+    "deal_ticket_allowed_ok": 3156,
+    "deal_ticket_wrongly_denied": 0,
+    "original_ticket_denied_ok": 3157,
+    "original_ticket_wrongly_allowed": 0,
+    "invariant_holds": true,
+    "by_phase": {
+      "baseline": {
+        "total": 938,
+        "ok": 938
+      },
+      "contention": {
+        "total": 989,
+        "ok": 989
+      },
+      "graceful-takeover-pre": {
+        "total": 227,
+        "ok": 191,
+        "interrupted": 36
+      },
+      "graceful-takeover-post": {
+        "total": 938,
+        "ok": 938
+      },
+      "rollback-pre": {
+        "total": 243,
+        "ok": 202,
+        "interrupted": 41
+      },
+      "rollback-post": {
+        "total": 959,
+        "ok": 959
+      },
+      "forced-takeover-pre": {
+        "total": 236,
+        "ok": 199,
+        "interrupted": 37
+      },
+      "forced-takeover-post": {
+        "total": 1898,
+        "interrupted": 1,
+        "ok": 1897
+      }
+    },
+    "by_identity": {
+      "old-1": {
+        "total": 2118,
+        "ok": 2118
+      },
+      "none/503": {
+        "total": 115,
+        "interrupted": 115
+      },
+      "new-1": {
+        "total": 1140,
+        "ok": 1140
+      },
+      "old-2": {
+        "total": 1158,
+        "ok": 1158
+      },
+      "new-2": {
+        "total": 1897,
+        "ok": 1897
+      }
+    },
+    "error_breakdown": {
+      "http:503": 115
+    }
+  },
+  "key_events": {
+    "volume_seeded": [
+      {
+        "kind": "volume_seeded",
+        "ts_ns": 1796958678066174705,
+        "segments": 4,
+        "tickets_per_segment": 32,
+        "total_active": 128,
+        "identity": "old-1"
+      }
+    ],
+    "deal_confirmed": [
+      {
+        "kind": "deal_confirmed",
+        "ts_ns": 1796958678069453015,
+        "deal_span": [
+          128,
+          144
+        ],
+        "original_ticket": "dc09d4eafbe5417eaf26ba85f88030c8",
+        "deal_ticket": "9d0648b85c8a4fcf83e42c435a0772f0",
+        "residuals": [],
+        "revision": 129,
+        "identity": "old-1",
+        "active_tickets_after_deal": 128,
+        "deal_permit": {
+          "allowed": true,
+          "clock": 0,
+          "reason": null,
+          "revision": 129
+        },
+        "original_permit": {
+          "allowed": false,
+          "clock": 0,
+          "reason": "unknown_ticket",
+          "revision": 129
+        }
+      }
+    ],
+    "contender_exit": [
+      {
+        "kind": "contender_exit",
+        "instance": "contender-1",
+        "ts_ns": 1796958680157906963,
+        "exit_code": 2,
+        "log_tail": "无法打开卷：卷已由另一进程接管\n"
+      }
+    ],
+    "gateway_refuse": [
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958677867489352,
+        "ts_iso": "2026-12-11T03:11:17.867489352",
+        "path": "/latch/v1/permit",
+        "reason": "no_published_instance",
+        "published": {
+          "instance": null,
+          "reason": "gate-failure-demo:no-instance-ready",
+          "published_ns": 1796958677865050381
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682575185792,
+        "ts_iso": "2026-12-11T03:11:22.575185792",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionResetError",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682580387320,
+        "ts_iso": "2026-12-11T03:11:22.580387320",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682581979579,
+        "ts_iso": "2026-12-11T03:11:22.581979579",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682580991865,
+        "ts_iso": "2026-12-11T03:11:22.580991865",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682579921401,
+        "ts_iso": "2026-12-11T03:11:22.579921401",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682587878652,
+        "ts_iso": "2026-12-11T03:11:22.587878652",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682588172070,
+        "ts_iso": "2026-12-11T03:11:22.588172070",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682588550947,
+        "ts_iso": "2026-12-11T03:11:22.588550947",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682594494812,
+        "ts_iso": "2026-12-11T03:11:22.594494812",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682595809778,
+        "ts_iso": "2026-12-11T03:11:22.595809778",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682601731934,
+        "ts_iso": "2026-12-11T03:11:22.601731934",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682603376235,
+        "ts_iso": "2026-12-11T03:11:22.603376235",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682604815034,
+        "ts_iso": "2026-12-11T03:11:22.604815034",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682604912076,
+        "ts_iso": "2026-12-11T03:11:22.604912076",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682609020598,
+        "ts_iso": "2026-12-11T03:11:22.609020598",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682608490262,
+        "ts_iso": "2026-12-11T03:11:22.608490262",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682609890686,
+        "ts_iso": "2026-12-11T03:11:22.609890686",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682611882447,
+        "ts_iso": "2026-12-11T03:11:22.611882447",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682617290642,
+        "ts_iso": "2026-12-11T03:11:22.617290642",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682618808276,
+        "ts_iso": "2026-12-11T03:11:22.618808276",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682621905000,
+        "ts_iso": "2026-12-11T03:11:22.621905000",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682623396800,
+        "ts_iso": "2026-12-11T03:11:22.623396800",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682624413722,
+        "ts_iso": "2026-12-11T03:11:22.624413722",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682625591437,
+        "ts_iso": "2026-12-11T03:11:22.625591437",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682626535983,
+        "ts_iso": "2026-12-11T03:11:22.626535983",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682627804532,
+        "ts_iso": "2026-12-11T03:11:22.627804532",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682633025060,
+        "ts_iso": "2026-12-11T03:11:22.633025060",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682634326400,
+        "ts_iso": "2026-12-11T03:11:22.634326400",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682639241218,
+        "ts_iso": "2026-12-11T03:11:22.639241218",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682639359177,
+        "ts_iso": "2026-12-11T03:11:22.639359177",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682640119598,
+        "ts_iso": "2026-12-11T03:11:22.640119598",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682642360443,
+        "ts_iso": "2026-12-11T03:11:22.642360443",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682643066530,
+        "ts_iso": "2026-12-11T03:11:22.643066530",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682643545074,
+        "ts_iso": "2026-12-11T03:11:22.643545074",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682646489882,
+        "ts_iso": "2026-12-11T03:11:22.646489882",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958682647995015,
+        "ts_iso": "2026-12-11T03:11:22.647995015",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-1",
+          "host": "127.0.0.1",
+          "port": 33433,
+          "reason": "initial",
+          "published_ns": 1796958677942274044
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685063358501,
+        "ts_iso": "2026-12-11T03:11:25.063358501",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionResetError",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685064953468,
+        "ts_iso": "2026-12-11T03:11:25.064953468",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685066209058,
+        "ts_iso": "2026-12-11T03:11:25.066209058",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685068592529,
+        "ts_iso": "2026-12-11T03:11:25.068592529",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685069847494,
+        "ts_iso": "2026-12-11T03:11:25.069847494",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685071823838,
+        "ts_iso": "2026-12-11T03:11:25.071823838",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685073451471,
+        "ts_iso": "2026-12-11T03:11:25.073451471",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685072933719,
+        "ts_iso": "2026-12-11T03:11:25.072933719",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685078139330,
+        "ts_iso": "2026-12-11T03:11:25.078139330",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685082032517,
+        "ts_iso": "2026-12-11T03:11:25.082032517",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685083535734,
+        "ts_iso": "2026-12-11T03:11:25.083535734",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685084624156,
+        "ts_iso": "2026-12-11T03:11:25.084624156",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685084795365,
+        "ts_iso": "2026-12-11T03:11:25.084795365",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685086594917,
+        "ts_iso": "2026-12-11T03:11:25.086594917",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685088309884,
+        "ts_iso": "2026-12-11T03:11:25.088309884",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685089457432,
+        "ts_iso": "2026-12-11T03:11:25.089457432",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685095858008,
+        "ts_iso": "2026-12-11T03:11:25.095858008",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685097289307,
+        "ts_iso": "2026-12-11T03:11:25.097289307",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685098602106,
+        "ts_iso": "2026-12-11T03:11:25.098602106",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685103857176,
+        "ts_iso": "2026-12-11T03:11:25.103857176",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685104159011,
+        "ts_iso": "2026-12-11T03:11:25.104159011",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685105756811,
+        "ts_iso": "2026-12-11T03:11:25.105756811",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685107186402,
+        "ts_iso": "2026-12-11T03:11:25.107186402",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685107390403,
+        "ts_iso": "2026-12-11T03:11:25.107390403",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685112269096,
+        "ts_iso": "2026-12-11T03:11:25.112269096",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685113737145,
+        "ts_iso": "2026-12-11T03:11:25.113737145",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685119406509,
+        "ts_iso": "2026-12-11T03:11:25.119406509",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685120998142,
+        "ts_iso": "2026-12-11T03:11:25.120998142",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685122180232,
+        "ts_iso": "2026-12-11T03:11:25.122180232",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685123391197,
+        "ts_iso": "2026-12-11T03:11:25.123391197",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685123267946,
+        "ts_iso": "2026-12-11T03:11:25.123267946",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685125094247,
+        "ts_iso": "2026-12-11T03:11:25.125094247",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685127928596,
+        "ts_iso": "2026-12-11T03:11:25.127928596",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685129258770,
+        "ts_iso": "2026-12-11T03:11:25.129258770",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685134191879,
+        "ts_iso": "2026-12-11T03:11:25.134191879",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685135426136,
+        "ts_iso": "2026-12-11T03:11:25.135426136",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685136482850,
+        "ts_iso": "2026-12-11T03:11:25.136482850",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685137031644,
+        "ts_iso": "2026-12-11T03:11:25.137031644",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685138030566,
+        "ts_iso": "2026-12-11T03:11:25.138030566",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685139314907,
+        "ts_iso": "2026-12-11T03:11:25.139314907",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958685143841223,
+        "ts_iso": "2026-12-11T03:11:25.143841223",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "new-1",
+          "host": "127.0.0.1",
+          "port": 53211,
+          "reason": "graceful-takeover:graceful",
+          "published_ns": 1796958682650297902
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687565596159,
+        "ts_iso": "2026-12-11T03:11:27.565596159",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionResetError",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687569109387,
+        "ts_iso": "2026-12-11T03:11:27.569109387",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687568556300,
+        "ts_iso": "2026-12-11T03:11:27.568556300",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687573810037,
+        "ts_iso": "2026-12-11T03:11:27.573810037",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687578000934,
+        "ts_iso": "2026-12-11T03:11:27.578000934",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687580465406,
+        "ts_iso": "2026-12-11T03:11:27.580465406",
+        "path": "/latch/v1/permit",
+        "reason": "upstream_unreachable: ConnectionRefusedError",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687582579500,
+        "ts_iso": "2026-12-11T03:11:27.582579500",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687584204134,
+        "ts_iso": "2026-12-11T03:11:27.584204134",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687585602600,
+        "ts_iso": "2026-12-11T03:11:27.585602600",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687588124196,
+        "ts_iso": "2026-12-11T03:11:27.588124196",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687588804158,
+        "ts_iso": "2026-12-11T03:11:27.588804158",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687594169895,
+        "ts_iso": "2026-12-11T03:11:27.594169895",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687595592236,
+        "ts_iso": "2026-12-11T03:11:27.595592236",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687597601955,
+        "ts_iso": "2026-12-11T03:11:27.597601955",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687599089922,
+        "ts_iso": "2026-12-11T03:11:27.599089922",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687600572096,
+        "ts_iso": "2026-12-11T03:11:27.600572096",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687601079932,
+        "ts_iso": "2026-12-11T03:11:27.601079932",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687602286939,
+        "ts_iso": "2026-12-11T03:11:27.602286939",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687603400736,
+        "ts_iso": "2026-12-11T03:11:27.603400736",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687607019672,
+        "ts_iso": "2026-12-11T03:11:27.607019672",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687608294971,
+        "ts_iso": "2026-12-11T03:11:27.608294971",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687611666156,
+        "ts_iso": "2026-12-11T03:11:27.611666156",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687613047913,
+        "ts_iso": "2026-12-11T03:11:27.613047913",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687614486546,
+        "ts_iso": "2026-12-11T03:11:27.614486546",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687616152888,
+        "ts_iso": "2026-12-11T03:11:27.616152888",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687617320186,
+        "ts_iso": "2026-12-11T03:11:27.617320186",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687618601068,
+        "ts_iso": "2026-12-11T03:11:27.618601068",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687619564531,
+        "ts_iso": "2026-12-11T03:11:27.619564531",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687620722537,
+        "ts_iso": "2026-12-11T03:11:27.620722537",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687626215233,
+        "ts_iso": "2026-12-11T03:11:27.626215233",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687627990284,
+        "ts_iso": "2026-12-11T03:11:27.627990284",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687629672335,
+        "ts_iso": "2026-12-11T03:11:27.629672335",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687631057468,
+        "ts_iso": "2026-12-11T03:11:27.631057468",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687631832722,
+        "ts_iso": "2026-12-11T03:11:27.631832722",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687632619476,
+        "ts_iso": "2026-12-11T03:11:27.632619476",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687634285860,
+        "ts_iso": "2026-12-11T03:11:27.634285860",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687635261282,
+        "ts_iso": "2026-12-11T03:11:27.635261282",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      },
+      {
+        "kind": "gateway_refuse",
+        "ts_ns": 1796958687639608347,
+        "ts_iso": "2026-12-11T03:11:27.639608347",
+        "path": "/latch/v1/permit",
+        "reason": "backend_not_ready",
+        "published": {
+          "instance": "old-2",
+          "host": "127.0.0.1",
+          "port": 45083,
+          "reason": "rollback:graceful",
+          "published_ns": 1796958685145127479
+        }
+      }
+    ],
+    "short_tail_left": [
+      {
+        "kind": "short_tail_left",
+        "ts_ns": 1796958687571790568,
+        "context": "forced-takeover:force",
+        "wal": "/workspace/runs/night-drill/spur-volume/tip-00000000000000000001.wal",
+        "size_before": 23298,
+        "size_after": 23306,
+        "appended_bytes": 8,
+        "appended_hex": "5350573100001000",
+        "tail_hex": "303030307d5d2c5b22743a6463303964346561666265353431376561663236626138356638383033306338222c3132392c6e756c6c5d5d5d5350573100001000"
+      }
+    ]
+  }
+}

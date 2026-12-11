@@ -1,4 +1,5 @@
 import argparse
+import os
 import signal
 from threading import Thread
 
@@ -13,6 +14,8 @@ def main():
     cli.add_argument('--host', default='127.0.0.1')
     cli.add_argument('--port', type=int, default=8946)
     cli.add_argument('--volume', default='.spur-volume')
+    cli.add_argument('--instance-id', default=None,
+                    help='对外响应头 X-Instance-Id 中的实例身份，缺省用进程号')
     args = cli.parse_args()
     try:
         volume = Volume(args.volume)
@@ -20,6 +23,8 @@ def main():
         cli.exit(2, f'无法打开卷：{exc}\n')
     try:
         with Server((args.host, args.port), volume) as server:
+            server.instance_id = args.instance_id or f'pid-{os.getpid()}'
+
             def stop(signum, frame):
                 Thread(target=server.shutdown, daemon=True).start()
 
