@@ -8,6 +8,9 @@ PREFIX = '/latch/v1'
 COMMANDS = {
     '/obtain': commands.obtain, '/transfer': commands.transfer, '/renew': commands.renew,
     '/release': commands.release, '/clock': commands.advance, '/permit': commands.permit,
+    '/renew-batch': commands.renew_batch, '/batch-renew': commands.renew_batch,
+    '/renew_batch': commands.renew_batch, '/renew/batch': commands.renew_batch,
+    '/batch/renew': commands.renew_batch,
 }
 
 

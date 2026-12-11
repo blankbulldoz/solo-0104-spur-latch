@@ -31,12 +31,14 @@
       <section class="console" aria-labelledby="action-title">
         <h2 id="action-title">办理写权</h2>
         <form id="command">
-          <label>操作<select name="action" id="action"><option value="obtain">申请写权</option><option value="transfer">交接子区间</option><option value="renew">续期</option><option value="release">释放写权</option><option value="permit">核验写入</option><option value="clock">推进时钟</option></select></label>
+          <label>操作<select name="action" id="action"><option value="obtain">申请写权</option><option value="transfer">交接子区间</option><option value="renew">续期</option><option value="renew-batch">批量续期（最低剩余）</option><option value="release">释放写权</option><option value="permit">核验写入</option><option value="clock">推进时钟</option></select></label>
           <label data-field="arena">设备域<input name="arena" value="斜轨" maxlength="48"></label>
           <label data-field="owner">持有人<input name="owner" value="折返" maxlength="48"></label>
           <div class="range"><label data-field="start">起点（含）<input type="number" name="start" min="0" value="0"></label><label data-field="end">终点（不含）<input type="number" name="end" min="1" value="128"></label></div>
           <label data-field="ticket">票据<input name="ticket" minlength="32" maxlength="32" spellcheck="false"></label>
+          <label data-field="tickets">接班票据（32 位票号，逗号、顿号、分号或空格分隔，整批原子办理）<input name="tickets" spellcheck="false" placeholder="票号1, 票号2, …"></label>
           <label data-field="until">期限<input type="number" name="until" min="1" value="20"></label>
+          <label data-field="min_remaining">最低剩余时长（卷时钟刻度）<input type="number" name="min_remaining" min="0" value="20"></label>
           <label data-field="clock">新时钟<input type="number" name="clock" min="1" value="1"></label>
           <button class="primary">提交操作</button>
         </form>

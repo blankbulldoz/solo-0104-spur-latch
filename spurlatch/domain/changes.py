@@ -2,6 +2,7 @@ from dataclasses import replace
 
 from spurlatch.domain.authority import CLOCK_KEY, grant_key
 from spurlatch.domain.grant import Grant
+from spurlatch.domain.input import MAX_TICK
 from spurlatch.errors import RequestError
 
 
@@ -34,6 +35,76 @@ def renew(view, ticket, until):
         raise RequestError(409, 'deadline_not_extended')
     updated = replace(grant, until=until).encode()
     return {grant_key(ticket): updated}, {'grant': updated}
+
+
+def renew_batch(view, tickets, min_remaining):
+    """Renew a succession batch against the single clock of processing time.
+
+    Every ticket is judged at ``view.now`` (the clock row of the commit base):
+    an active ticket whose remaining duration already reaches
+    ``min_remaining`` keeps its original deadline; a shorter one is topped up
+    to ``now + min_remaining``.  Any ticket that is expired, released or
+    otherwise unknown aborts the whole batch before a single row is produced.
+    Only topped-up tickets become change rows, so the commit stays one frame
+    and the receipt lists a complete result for every requested ticket.
+    """
+    now = view.now
+    if type(min_remaining) is not int or not 0 <= min_remaining <= MAX_TICK:
+        raise RequestError(422, 'invalid_min_remaining')
+    if now + min_remaining > MAX_TICK:
+        raise RequestError(422, 'deadline_out_of_range', clock=now,
+                           min_remaining=min_remaining)
+
+    results = []
+    changes = {}
+    blockers = []
+    for ticket in tickets:
+        grant, reason = view.lookup(ticket)
+        if grant is None:
+            blockers.append({'ticket': ticket, 'reason': reason})
+            continue
+        remaining_before = grant.until - now
+        entry = {
+            'ticket': grant.ticket,
+            'arena': grant.arena,
+            'owner': grant.owner,
+            'start': grant.start,
+            'end': grant.end,
+            'clock': now,
+            'min_remaining': min_remaining,
+            'until_before': grant.until,
+            'remaining_before': remaining_before,
+        }
+        if remaining_before >= min_remaining:
+            entry.update(action='kept', changed=False, until=grant.until,
+                         remaining=remaining_before, grant=grant.encode())
+        else:
+            until = now + min_remaining
+            updated = replace(grant, until=until).encode()
+            changes[grant_key(ticket)] = updated
+            entry.update(action='extended', changed=True, until=until,
+                         remaining=min_remaining, grant=updated)
+        results.append(entry)
+
+    if blockers:
+        expired = [item for item in blockers if item['reason'] == 'expired_ticket']
+        code = 'batch_expired' if expired else 'batch_unavailable'
+        raise RequestError(409, code, clock=now, min_remaining=min_remaining,
+                           submitted=len(tickets), blockers=blockers,
+                           expired=expired)
+
+    kept = sum(1 for item in results if item['action'] == 'kept')
+    payload = {
+        'clock': now,
+        'min_remaining': min_remaining,
+        'submitted': len(results),
+        'kept': kept,
+        'extended': len(results) - kept,
+        'results': results,
+        'updated': [item['grant'] for item in results if item['changed']],
+        'grants': [item['grant'] for item in results],
+    }
+    return changes, payload
 
 
 def release(view, ticket):

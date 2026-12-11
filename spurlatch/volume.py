@@ -44,6 +44,10 @@ class Volume:
         with self.lock:
             self.writable()
             changes, result = operation(Authority(self.state, self.revision), *args)
+            if not changes:
+                # A no-op batch (every ticket already long enough) confirms the
+                # complete result set at the current revision without a frame.
+                return {'revision': self.revision, **result}
             revision = self.revision + 1
             rows = make_rows(revision, changes)
             try:

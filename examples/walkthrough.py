@@ -1,6 +1,8 @@
 """Bounded demonstrations against a real listening process and a fresh volume."""
 import argparse
 import json
+import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -150,6 +152,178 @@ def concurrent(app, contrast):
     return {'won': won, 'current': len(app.grants()['grants']), 'pinned': 1, 'ms': round((perf_counter()-started)*1000, 3), **result}
 
 
+def batch_renew(root):
+    """The r007 succession scenario: 128 tickets, an 8-ticket batch with exact
+    boundary cases, a second round aborted by one ticket hitting its deadline
+    exactly, all under ordinary obtain traffic and compaction, with a 750 ms
+    verify budget and a restart reconciliation."""
+    arena = '接班批次'
+    traffic_arena = '普通申请'
+    total = 128
+    pick = 8
+    clock_one = 100
+    minimum = 20
+    clock_two = 119
+    expiry_index = 8
+    expiry_until = clock_two
+    generic_until = 10000
+    # Deadline plan for the eight selected tickets (indices 0..7) at clock_one:
+    # one has exactly the minimum remaining, one is exactly one tick short.
+    plan = [
+        clock_one + minimum,        # 0: remaining == 20 -> kept at 120
+        clock_one + minimum - 1,     # 1: remaining == 19 -> topped to 120 (+1)
+        clock_one + minimum + 50,    # 2: remaining 70 -> kept at 170
+        clock_one + minimum + 1,     # 3: remaining 21 -> kept at 121
+        clock_one + 2,               # 4: remaining 2 -> topped to 120
+        clock_one + 10,              # 5: remaining 10 -> topped to 120
+        clock_one + minimum + 100,   # 6: remaining 120 -> kept at 220
+        clock_one + 1,               # 7: remaining 1 -> topped to 120
+    ]
+    expected_round_one = {index: (clock_one + minimum if plan[index] - clock_one < minimum
+                                 else plan[index]) for index in range(pick)}
+    round_two_indices = [9, 10, 11, 12, expiry_index, 13, 14, 15]
+
+    load_errors = []
+    traffic_count = {'done': 0}
+
+    def traffic():
+        try:
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                futures = []
+                for worker in range(4):
+                    for slot in range(24):
+                        start = 3_000_000 + worker * 100_000 + slot * 32
+                        futures.append(pool.submit(
+                            app.grant, start, start + 32, '流量工', traffic_arena, 9000 + slot))
+                for future in futures:
+                    future.result()
+                    traffic_count['done'] += 1
+        except Exception as exc:  # noqa: BLE001 - reported back to the scenario
+            load_errors.append(('traffic', repr(exc)))
+
+    def maintenance():
+        try:
+            for _ in range(5):
+                app.job('flush')
+                app.job('compact')
+        except Exception as exc:  # noqa: BLE001
+            load_errors.append(('maintenance', repr(exc)))
+
+    with Service(root) as app:
+        tickets = []
+        for index in range(total):
+            if index < pick:
+                until = plan[index]
+            elif index == expiry_index:
+                until = expiry_until
+            else:
+                until = generic_until
+            grant = app.grant(index * 16, index * 16 + 16, owner='接班人', arena=arena, until=until)
+            tickets.append(grant['ticket'])
+        ensure(len(tickets) == total and len(set(tickets)) == total, '128 张活动票准备失败')
+
+        clock_reply = app.call('clock', {'clock': clock_one})
+        ensure(clock_reply['expired'] == [], '第一轮时钟不应使选券到期')
+        pinned = app.call('pin', {}, 201)['view']
+
+        traffic_thread = threading.Thread(target=traffic, name='batch-traffic')
+        maintenance_thread = threading.Thread(target=maintenance, name='batch-maintenance')
+        traffic_thread.start()
+        maintenance_thread.start()
+        # Let ordinary applications and the first flush/compact cycle enter
+        # their concurrent window before the first batch is submitted.
+        time.sleep(0.12)
+
+        selected = tickets[:pick]
+        started = perf_counter()
+        receipt = app.call('renew-batch', {'tickets': selected, 'min_remaining': minimum})
+        verified = app.grants(arena=arena)
+        by_ticket = {grant['ticket']: grant for grant in verified['grants']}
+        for index, ticket in enumerate(selected):
+            ensure(ticket in by_ticket, '批次回执对应不上现行期限组')
+            ensure(by_ticket[ticket]['until'] == expected_round_one[index],
+                   f'第 {index} 张期限不符合最低剩余语义')
+        elapsed_ms = (perf_counter() - started) * 1000
+        ensure(elapsed_ms <= 750, f'复核全部期限耗时 {elapsed_ms:.1f}ms 超过 750ms')
+
+        results = {item['ticket']: item for item in receipt['results']}
+        exact = results[tickets[0]]
+        short = results[tickets[1]]
+        ensure(exact['action'] == 'kept' and exact['until'] == plan[0], '恰有足够时长的票应保持原期限')
+        ensure(short['action'] == 'extended' and short['until'] == clock_one + minimum
+               and short['until_before'] == plan[1], '只差一刻度的票应恰好补足一刻度')
+        ensure(receipt['submitted'] == pick and len(receipt['results']) == pick,
+               '成功回执必须包含整组 8 条结果')
+        kept_indices = [i for i in range(pick) if plan[i] - clock_one >= minimum]
+        ensure(receipt['kept'] == len(kept_indices) and receipt['extended'] == pick - len(kept_indices),
+               '保持/补足计数错误')
+
+        pinned_state = app.grants(arena=arena, view=pinned)
+        pinned_by_ticket = {grant['ticket']: grant for grant in pinned_state['grants']}
+        for index in range(pick):
+            ensure(pinned_by_ticket[tickets[index]]['until'] == plan[index],
+                   '固定视图必须保留变更前的期限')
+
+        # Second round: advance to the exact deadline of the otherwise
+        # renewable expiry ticket, then submit a batch containing it.
+        app.call('clock', {'clock': clock_two})
+        round_two = [tickets[index] for index in round_two_indices]
+        before_round_two = {grant['ticket']: grant['until']
+                           for grant in app.grants(arena=arena)['grants']}
+        failure = app.call('renew-batch', {'tickets': round_two, 'min_remaining': minimum}, expected=409)
+        ensure(failure['error'] in {'batch_expired', 'expired_ticket'}, '到期批次应被拒绝')
+        ensure(any(blocker['ticket'] == tickets[expiry_index]
+                   and blocker['reason'] == 'expired_ticket' for blocker in failure.get('blockers', [])),
+               '失败回执必须指出恰好到期的那张票')
+        after_round_two = {grant['ticket']: grant['until']
+                          for grant in app.grants(arena=arena)['grants']}
+        ensure(before_round_two == after_round_two, '任一票到期时整批不得有任何更新')
+        for index in round_two_indices:
+            if index == expiry_index:
+                continue
+            ensure(tickets[index] in after_round_two and after_round_two[tickets[index]] == generic_until,
+                   '被连带的正常票期限被误改')
+
+        traffic_thread.join(timeout=30)
+        maintenance_thread.join(timeout=30)
+        ensure(not traffic_thread.is_alive() and not maintenance_thread.is_alive(), '并发负载未结束')
+        ensure(not load_errors, f'并发负载出错：{load_errors}')
+
+        # The legacy single-ticket interface stays usable after both rounds.
+        single = app.call('renew', {'ticket': tickets[9], 'until': generic_until + 1}, 200)
+        ensure(single['grant']['ticket'] == tickets[9], '现有逐张续期接口必须继续可用')
+
+        before_restart = app.grants(arena=arena)
+        status_before = app.call('status')
+
+    with Service(root) as reopened:
+        after_restart = reopened.grants(arena=arena)
+        ensure(after_restart == before_restart, '重开后卷状态与重开前快照不一致')
+        restarted_by_ticket = {grant['ticket']: grant for grant in after_restart['grants']}
+        for index in range(pick):
+            ticket = tickets[index]
+            ensure(ticket in restarted_by_ticket, '重开后第一轮成功回执的票缺失')
+            ensure(restarted_by_ticket[ticket]['until'] == expected_round_one[index],
+                   '重开后第一轮整组期限不能对应回执')
+        ensure(reopened.permit({'ticket': tickets[0], 'arena': arena,
+                                'start': 0, 'end': 16})['allowed'], '重开后批次票许可应保持')
+        recovery = reopened.call('status')['recovery']
+
+    return {
+        'tickets': total, 'batch': pick,
+        'round_one': {'revision': receipt['revision'], 'clock': receipt['clock'],
+                      'kept': receipt['kept'], 'extended': receipt['extended'],
+                      'elapsed_ms': round(elapsed_ms, 3),
+                      'budget_ms': 750, 'within_budget': elapsed_ms <= 750},
+        'round_two': {'status': failure['error'], 'blockers': len(failure.get('blockers', [])),
+                      'batch_unchanged': before_round_two == after_round_two},
+        'pinned_prechange': {tickets[i]: plan[i] for i in range(pick)},
+        'traffic_obtains': traffic_count['done'], 'maintenance_cycles': 5,
+        'revision_before_restart': status_before['revision'],
+        'recovery': recovery,
+    }
+
+
 def volume_lock(root, contrast):
     with Service(root) as app:
         first = app.grant(0, 128)
@@ -200,7 +374,8 @@ CASES = {'allocate': allocate, 'dual': dual, 'handoff': handoff, 'permit': permi
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('workflow', choices=sorted([*CASES, 'ownership', 'recovery', 'truncation', 'refusal']))
+    parser.add_argument('workflow', choices=sorted([*CASES, 'ownership', 'recovery', 'truncation',
+                                                    'refusal', 'batch-renew', 'batch', 'renew-batch']))
     parser.add_argument('--contrast', action='store_true')
     args = parser.parse_args()
     started = perf_counter()
@@ -211,6 +386,8 @@ def main():
                 result = CASES[args.workflow](app, args.contrast)
         elif args.workflow == 'ownership':
             result = volume_lock(root, args.contrast)
+        elif args.workflow in {'batch-renew', 'batch', 'renew-batch'}:
+            result = batch_renew(root)
         else:
             modes = {'recovery': 'normal', 'truncation': 'short', 'refusal': 'missing'}
             result = recovery(root, modes[args.workflow])
