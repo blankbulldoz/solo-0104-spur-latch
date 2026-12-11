@@ -1,4 +1,5 @@
 from spurlatch.domain.grant import Grant
+from spurlatch.domain.waitlist import WAIT_PREFIX, Wait, wait_key
 from spurlatch.errors import RequestError
 
 CLOCK_KEY = '!clock'
@@ -23,6 +24,21 @@ class Authority:
                 if grant.active(self.now) and (arena is None or grant.arena == arena):
                     found.append(grant)
         return sorted(found, key=lambda item: (item.arena, item.start, item.end, item.ticket))
+
+    def waits(self, arena=None):
+        found = []
+        for row in self.state.scan(self.revision, prefix=WAIT_PREFIX):
+            if row.value is not None:
+                wait = Wait.decode(row.value)
+                if arena is None or wait.arena == arena:
+                    found.append(wait)
+        return sorted(found, key=lambda item: item.seq)
+
+    def wait(self, wait_id):
+        row = self.state.get(wait_key(wait_id), self.revision)
+        if row is None or row.value is None:
+            return None
+        return Wait.decode(row.value)
 
     def lookup(self, ticket):
         row = self.state.get(grant_key(ticket), self.revision)

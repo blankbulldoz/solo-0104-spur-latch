@@ -150,6 +150,30 @@ def concurrent(app, contrast):
     return {'won': won, 'current': len(app.grants()['grants']), 'pinned': 1, 'ms': round((perf_counter()-started)*1000, 3), **result}
 
 
+def wait(app, contrast):
+    first = app.grant(0, 128)
+    w1 = app.call('wait', dict(arena='斜轨', owner='北槽', start=32, end=96, until=20))['wait']
+    w2 = app.call('wait', dict(arena='斜轨', owner='东槽', start=64, end=112, until=20))['wait']
+    adjacent = app.grant(128, 192, owner='渡线')
+    ensure(adjacent['start'] == 128 and adjacent['end'] == 192, '贴边申请未先拿票')
+    ensure([w['seq'] for w in app.call('waitlist')['waits']] == [1, 2], '候补入队顺序不可观测')
+    receipt = app.call('release', {'ticket': first['ticket']})
+    promoted = {item['wait']['id']: item['grant'] for item in receipt['promoted']}
+    g1 = promoted[w1['id']]
+    ensure([g1['start'], g1['end']] == [32, 96], '第一候补未领到完整区间')
+    ensure(app.permit(g1)['allowed'], '第一候补领到的票不可核验')
+    ensure(app.call(f'wait/{w2["id"]}')['wait']['state'] == 'waiting', '第二相交候补提前得票')
+    app.call('release', {'ticket': g1['ticket']})
+    w2_after = app.call(f'wait/{w2["id"]}')['wait']
+    ensure(w2_after['state'] == 'granted' and w2_after['ticket'], '第二候补未在第一票释放后得票')
+    g2 = dict(ticket=w2_after['ticket'], arena='斜轨', start=64, end=112)
+    ensure(app.permit(g2)['allowed'], '第二候补领到的票不可核验')
+    queue = app.call('waitlist')['waits']
+    ensure([w['id'] for w in queue] == [w1['id'], w2['id']], '候补最终顺序改变')
+    return {'queued': 2, 'first_grant': [g1['start'], g1['end']],
+            'second_grant': [64, 112], 'adjacent': [adjacent['start'], adjacent['end']]}
+
+
 def volume_lock(root, contrast):
     with Service(root) as app:
         first = app.grant(0, 128)
@@ -195,7 +219,8 @@ def recovery(root, mode):
 
 
 CASES = {'allocate': allocate, 'dual': dual, 'handoff': handoff, 'permit': permit, 'renew': renew,
-         'release': release, 'clock': clock, 'views': views, 'flush': flush, 'compact': compact, 'concurrent': concurrent}
+         'release': release, 'clock': clock, 'views': views, 'flush': flush, 'compact': compact,
+         'concurrent': concurrent, 'wait': wait}
 
 
 def main():

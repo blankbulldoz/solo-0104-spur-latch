@@ -8,6 +8,8 @@ const messages = {
   invalid_clock: '请填写有效的整数时钟。', unknown_view: '读视图已释放或服务已重开。',
   view_capacity: '读视图已达上限。', maintenance_busy: '卷有正在处理的维护任务。',
   volume_read_only: '卷停止受理新写权，需由值班人重开核对。', commit_uncertain: '持久化未确认，请重开核对。',
+  unknown_wait: '候补单不存在。', invalid_wait_id: '候补编号格式无效。',
+  wait_not_waiting: '该候补已结束：已授票、已过期或已取消。',
 };
 
 export function describe(code) { return messages[code] || '请求未完成，请检查输入和连接。'; }

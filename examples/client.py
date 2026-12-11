@@ -4,16 +4,22 @@ import select
 import subprocess
 import sys
 import time
+from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
 
 class Service:
     def __init__(self, root):
+        self.root = Path(root)
+        env = dict(os.environ)
+        env['PYTHONPATH'] = str(REPO_ROOT) + os.pathsep + env.get('PYTHONPATH', '')
         self.process = subprocess.Popen(
-            [sys.executable, '-m', 'spurlatch', '--port', '0', '--volume', str(root)],
-            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            [sys.executable, '-m', 'spurlatch', '--port', '0', '--volume', str(self.root)],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, cwd=str(REPO_ROOT),
         )
         try:
             if not select.select([self.process.stdout], [], [], 5)[0]:

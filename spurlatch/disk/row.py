@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 from spurlatch.domain.grant import Grant
 from spurlatch.domain.input import clock, token
+from spurlatch.domain.waitlist import WAIT_PREFIX, Wait
 from spurlatch.errors import DamagedVolume, RequestError
 
 
@@ -33,6 +34,10 @@ class Row:
                 identity = token(key[2:])
                 if value is not None and Grant.decode(value).ticket != identity:
                     raise DamagedVolume('票据身份与版本键不一致')
+            elif isinstance(key, str) and key.startswith(WAIT_PREFIX):
+                identity = key[len(WAIT_PREFIX):]
+                if value is not None and Wait.decode(value).id != identity:
+                    raise DamagedVolume('候补身份与版本键不一致')
             else:
                 raise DamagedVolume('无效版本键')
         except RequestError as exc:

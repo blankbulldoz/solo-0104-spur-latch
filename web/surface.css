@@ -104,11 +104,55 @@ main {
   align-items:start
 }
 
-.occupancy,.console,.maintenance {
+.occupancy,.console,.maintenance,.waitlist-panel {
   background:var(--paper);
   border:1px solid var(--line);
   border-radius:10px;
   padding:1rem 1.2rem
+}
+
+.waitlist-panel {
+  margin-top:1.2rem
+}
+
+.waitlist-panel #wait-hint {
+  max-width:52rem;
+  line-height:1.5
+}
+
+.state {
+  display:inline-block;
+  padding:.16rem .55rem;
+  border-radius:999px;
+  font-size:.76rem;
+  font-weight:650;
+  white-space:nowrap
+}
+
+.state-waiting {
+  background:#fdf0d5;
+  color:#7a5310
+}
+
+.state-granted {
+  background:var(--marked);
+  color:var(--accent)
+}
+
+.state-expired {
+  background:#ececec;
+  color:#5d6662
+}
+
+.state-canceled {
+  background:#faebe4;
+  color:#713d25
+}
+
+.cancel-wait {
+  min-height:auto;
+  padding:.2rem .55rem;
+  font-size:.76rem
 }
 
 .section-head,.maintenance,.actions {

@@ -6,6 +6,7 @@ from spurlatch.disk.replay import reopen
 from spurlatch.disk.transaction import make_rows
 from spurlatch.domain.authority import Authority
 from spurlatch.domain.views import Views
+from spurlatch.domain.waitlist import plan_promotions
 from spurlatch.errors import RequestError
 from spurlatch.jobs import Jobs
 from spurlatch.maintenance import Maintenance
@@ -43,8 +44,14 @@ class Volume:
     def change(self, operation, *args):
         with self.lock:
             self.writable()
-            changes, result = operation(Authority(self.state, self.revision), *args)
+            authority = Authority(self.state, self.revision)
+            changes, result = operation(authority, *args)
+            changes = dict(changes)
             revision = self.revision + 1
+            # 候补推进与触发变更写入同一 WAL 帧：释放/到期回执返回时，
+            # 应推进的候补已随本提交持久化且在现行读模型中生效。
+            extra, promoted = plan_promotions(self.state, revision, changes)
+            changes.update(extra)
             rows = make_rows(revision, changes)
             try:
                 self.wal.append(revision, rows)
@@ -53,7 +60,7 @@ class Volume:
                 raise RequestError(503, 'commit_uncertain') from exc
             self.state.active.extend(rows)
             self.revision = revision
-            return {'revision': revision, **result}
+            return {'revision': revision, 'promoted': promoted, **result}
 
     def inspect(self, arena=None, view=None):
         with self.lock:
@@ -65,6 +72,21 @@ class Volume:
         with self.lock:
             self.writable()
             return Authority(self.state, self.revision).permit(ticket, arena, span)
+
+    def waitlist(self, arena=None):
+        with self.lock:
+            authority = Authority(self.state, self.revision)
+            return {'revision': self.revision, 'clock': authority.now,
+                    'waits': [wait.encode() for wait in authority.waits(arena)]}
+
+    def wait_get(self, wait_id):
+        with self.lock:
+            authority = Authority(self.state, self.revision)
+            wait = authority.wait(wait_id)
+            if wait is None:
+                raise RequestError(404, 'unknown_wait')
+            return {'revision': self.revision, 'clock': authority.now,
+                    'wait': wait.encode()}
 
     def status(self):
         with self.lock:
