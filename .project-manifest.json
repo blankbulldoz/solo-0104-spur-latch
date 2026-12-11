@@ -391,6 +391,65 @@
         "核对退出码与开放状态分离"
       ],
       "verification": "python3 examples/walkthrough.py refusal"
+    },
+    {
+      "id": "batch",
+      "name": "整组写权",
+      "entry": "POST /obtain-batch",
+      "success": "整组各段票同一提交生效且可核验",
+      "failure": "任一段与活动票或组内区间相交即整组拒绝且不推进版本",
+      "module_ids": [
+        "range",
+        "authority",
+        "views",
+        "volume",
+        "wal",
+        "desk"
+      ],
+      "steps": [
+        "经 POST /obtain-batch 读取或提交多域多段申请",
+        "核对每段票据、整组确认标识与冲突时的版本稳定"
+      ],
+      "verification": "python3 examples/walkthrough.py batch"
+    },
+    {
+      "id": "batch-race",
+      "name": "整组争用裁决",
+      "entry": "POST /obtain-batch 并发",
+      "success": "两组中一组整组成功，另一组无任何票",
+      "failure": "两组同时成功或胜出组票不可核验",
+      "module_ids": [
+        "range",
+        "authority",
+        "views",
+        "volume",
+        "wal"
+      ],
+      "steps": [
+        "让两组申请共享同一目标段并同时提交",
+        "核对 750 毫秒内可见双方结果、普通申请可用且固定视图不变"
+      ],
+      "verification": "python3 examples/walkthrough.py batch-race"
+    },
+    {
+      "id": "batch-recovery",
+      "name": "整组崩溃恢复",
+      "entry": "进程重开 + GET /grants",
+      "success": "胜出组全部票重开后仍可核验",
+      "failure": "失手组在任一设备域留下部分占用",
+      "module_ids": [
+        "range",
+        "authority",
+        "views",
+        "volume",
+        "wal",
+        "replay"
+      ],
+      "steps": [
+        "两组裁决后立即强杀进程并重开同一卷",
+        "核对胜出组逐票许可、失手组无占用、活动表数量与版本"
+      ],
+      "verification": "python3 examples/walkthrough.py batch-recovery"
     }
   ],
   "complexity": {

@@ -2,6 +2,7 @@
 import argparse
 import json
 from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
@@ -194,13 +195,168 @@ def recovery(root, mode):
     return {'revision': before['revision'], 'clock': before['clock'], 'state': grant_shapes(before['grants']), 'reopens': reports}
 
 
+
+DOMAINS = ['斜轨', '北槽', '外轨', '渡线']
+MOVERS = ['搬运甲', '搬运乙']
+
+
+def seed_domains(app, per_domain=32):
+    seeded = []
+    for index, arena in enumerate(DOMAINS):
+        base = 10_000 + index * 100_000
+        for slot in range(per_domain):
+            seeded.append(app.grant(base + slot * 512, base + slot * 512 + 128, arena=arena, owner='常驻'))
+    return seeded
+
+
+def move_segments(prefix):
+    return [
+        dict(arena='斜轨', start=prefix + 0, end=prefix + 128),
+        dict(arena='北槽', start=prefix + 0, end=prefix + 128),
+        dict(arena='斜轨', start=prefix + 100_000, end=prefix + 100_128),
+        dict(arena='斜轨', start=prefix + 100_128, end=prefix + 100_256),
+        dict(arena='外轨', start=prefix + 200_000, end=prefix + 200_128),
+        dict(arena='渡线', start=prefix + 300_000, end=prefix + 300_128),
+        dict(arena='北槽', start=prefix + 400_000, end=prefix + 400_128),
+        dict(arena='外轨', start=prefix + 500_000, end=prefix + 500_128),
+    ]
+
+
+def obtain_batch(app, owner, segments, until=40, expected=200):
+    return app.call('obtain-batch', dict(owner=owner, until=until, segments=segments), expected)
+
+
+def covers(grant, segment):
+    return [grant['arena'], grant['start'], grant['end']] == [segment['arena'], segment['start'], segment['end']]
+
+
+def batch(app, contrast):
+    seeded = seed_domains(app)
+    before = app.grants()
+    point = app.call('pin', {}, 201)['view']
+    segments = move_segments(1_000_000)
+    receipt = obtain_batch(app, '搬运甲', segments)
+    ensure(receipt['revision'] == before['revision'] + 1, '整组申请应只推进一个版本')
+    ensure(receipt['confirmed'] is True and receipt['count'] == len(segments), '整组确认结果不完整')
+    ensure(len({grant['ticket'] for grant in receipt['grants']}) == len(segments), '票据不唯一')
+    for grant, segment in zip(receipt['grants'], segments):
+        ensure(covers(grant, segment), '票面对应错位')
+        ensure(app.permit(grant)['allowed'], '整组票不可写入')
+        ensure(not app.permit(grant, end=segment['end'] + 1)['allowed'], '整组票越界仍被允许')
+    ensure(app.grants(view=point)['grants'] == before['grants'], '固定视图被整组提交改写')
+    after_seed = app.grants()
+    ensure(len(after_seed['grants']) == len(seeded) + len(segments), '整组写入活动表不完整')
+    ordinary = app.grant(1_900_000, 1_900_128, owner='普通', arena='外轨')
+    ensure(app.permit(ordinary)['allowed'], '整组申请后普通申请不可用')
+    revision = app.grants()['revision']
+    # 组内同域重叠必须整组拒绝，且不推进版本。
+    self_overlap = [dict(arena='斜轨', start=2_500_000, end=2_500_128),
+                    dict(arena='斜轨', start=2_500_064, end=2_500_192)]
+    before_overlap = app.grants()
+    refused = obtain_batch(app, '搬运甲', self_overlap, expected=409)
+    ensure(refused['error'] == 'occupied' and refused['segments'] == [[0, 1]], '组内重叠未被拒绝')
+    ensure(app.grants() == before_overlap and app.grants()['revision'] == revision, '组内重叠推进了版本或活动表')
+    # 仅末段与已有票重叠一个字节：整组拒绝，版本与活动表保持不变。
+    before_refusal = app.grants()
+    victim = seeded[64]
+    one_byte = move_segments(3_000_000)
+    one_byte[-1] = dict(arena=victim['arena'], start=victim['end'] - 1, end=victim['end'] + 127)
+    refused = obtain_batch(app, '搬运乙', one_byte, expected=409)
+    ensure(refused['error'] == 'occupied', '末段一字节重叠未按占用拒绝')
+    ensure(refused['segments'] == [len(one_byte) - 1], '冲突段定位错误')
+    ensure(any(row['ticket'] == victim['ticket'] for row in refused['conflicts']), '冲突票未返回')
+    ensure(app.grants() == before_refusal, '拒绝整组改动了活动表或版本')
+    return {'revision': receipt['revision'], 'group': receipt['group'], 'count': receipt['count'],
+            'refused': refused['error'], 'elapsed': None if contrast else 'accepted'}
+
+
+def batch_race(app, contrast):
+    seed_domains(app)
+    before = app.grants()
+    point = app.call('pin', {}, 201)['view']
+    left, right = move_segments(1_000_000), move_segments(2_000_000)
+    target = dict(arena='外轨', start=3_000_000, end=3_000_128)
+    left[3] = dict(target)
+    right[3] = dict(target)
+    ordinary = dict(arena='渡线', start=4_000_000, end=4_000_128)
+    gate = Barrier(2)
+    started = perf_counter()
+
+    def mover(owner, segments):
+        gate.wait()
+        return app.call('obtain-batch', dict(owner=owner, until=40, segments=segments), expected=None)
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        groups = [pool.submit(mover, owner, segments) for owner, segments in zip(MOVERS, (left, right))]
+        # 普通申请与整组竞争并行，固定视图在两者之外保持不变。
+        common = pool.submit(app.grant, ordinary['start'], ordinary['end'], owner='普通', arena=ordinary['arena'])
+        results = [item.result() for item in groups]
+        won = [row for row in results if 'group' in row]
+        lost = [row for row in results if row.get('error') == 'occupied']
+        normal = common.result()
+    elapsed = (perf_counter() - started) * 1000
+    ensure(len(won) == 1 and len(lost) == 1, f'两组争用裁决错误：{results}')
+    ensure(elapsed <= 750, f'两组结果超出 750 毫秒：{elapsed:.3f}')
+    ensure(app.permit(normal)['allowed'], '竞争期间普通申请失败')
+    ensure(app.grants(view=point)['grants'] == before['grants'], '竞争改写了固定视图')
+    winner = won[0]
+    loser_owner = next(owner for owner in MOVERS if owner != winner['grants'][0]['owner'])
+    state = app.grants()
+    ensure(all(app.permit(grant)['allowed'] for grant in winner['grants']), '胜出组存在不可核验的票')
+    ensure(not any(row['owner'] == loser_owner for row in state['grants']), '失手组留下票据')
+    ensure(len(state['grants']) == len(before['grants']) + len(winner['grants']) + 1, '竞争后活动表数量错误')
+    return {'winner': winner['grants'][0]['owner'], 'loser': loser_owner, 'count': winner['count'],
+            'conflicts': len(lost[0]['conflicts']), 'ms': round(elapsed, 3)}
+
+
+def batch_recovery(root, contrast):
+    with Service(root) as app:
+        seed_domains(app)
+        before = app.grants()
+        gate = Barrier(2)
+        left, right = move_segments(1_000_000), move_segments(2_000_000)
+        target = dict(arena='外轨', start=3_000_000, end=3_000_128)
+        left[3] = dict(target)
+        right[3] = dict(target)
+
+        def mover(owner, segments):
+            gate.wait()
+            return app.call('obtain-batch', dict(owner=owner, until=40, segments=segments), expected=None)
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            pending = [pool.submit(mover, owner, segments) for owner, segments in zip(MOVERS, (left, right))]
+            results = [item.result() for item in pending]
+        won = [row for row in results if 'group' in row]
+        lost = [row for row in results if row.get('error') == 'occupied']
+        ensure(len(won) == 1 and len(lost) == 1, '崩溃前两组裁决错误')
+        winner, loser = won[0], lost[0]
+        losing = right if winner['grants'][0]['owner'] == MOVERS[0] else left
+        lost_owner = next(owner for owner in MOVERS if owner != winner['grants'][0]['owner'])
+        app.close(kill=True)
+    with Service(root) as app:
+        ensure(app.call('status')['revision'] == winner['revision'], '重开后版本变化')
+        for grant in winner['grants']:
+            ensure(app.permit(grant)['allowed'], '重开后胜出组丢票')
+        state = app.grants()
+        winner_tickets = {grant['ticket'] for grant in winner['grants']}
+        ensure(not any(row['owner'] == lost_owner for row in state['grants']), '重开后失手组留下占用')
+        for segment in losing:
+            occupied = [row for row in state['grants']
+                        if row['arena'] == segment['arena'] and row['start'] < segment['end'] and segment['start'] < row['end']]
+            ensure(all(row['ticket'] in winner_tickets for row in occupied),
+                   f'失手组在 {segment["arena"]} 留下部分占用')
+        ensure(len(state['grants']) == len(before['grants']) + winner['count'], '重开后活动表数量错误')
+        return {'revision': winner['revision'], 'winner': winner['grants'][0]['owner'],
+                'loser': lost_owner, 'count': winner['count'], 'after': len(state['grants'])}
+
 CASES = {'allocate': allocate, 'dual': dual, 'handoff': handoff, 'permit': permit, 'renew': renew,
-         'release': release, 'clock': clock, 'views': views, 'flush': flush, 'compact': compact, 'concurrent': concurrent}
+         'release': release, 'clock': clock, 'views': views, 'flush': flush, 'compact': compact, 'concurrent': concurrent,
+         'batch': batch, 'batch-race': batch_race}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('workflow', choices=sorted([*CASES, 'ownership', 'recovery', 'truncation', 'refusal']))
+    parser.add_argument('workflow', choices=sorted([*CASES, 'ownership', 'recovery', 'truncation', 'refusal', 'batch-recovery']))
     parser.add_argument('--contrast', action='store_true')
     args = parser.parse_args()
     started = perf_counter()
@@ -209,6 +365,8 @@ def main():
         if args.workflow in CASES:
             with Service(root) as app:
                 result = CASES[args.workflow](app, args.contrast)
+        elif args.workflow == 'batch-recovery':
+            result = batch_recovery(root, args.contrast)
         elif args.workflow == 'ownership':
             result = volume_lock(root, args.contrast)
         else:

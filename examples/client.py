@@ -52,8 +52,10 @@ class Service:
             response = exc
         with response:
             result = json.load(response)
-            if response.code != expected:
+            if expected is not None and response.code != expected:
                 raise RuntimeError(f'{path}: {response.code}, expected {expected}: {result}')
+            if expected is None:
+                result = {**result, 'status': response.code}
         return result
 
     def grant(self, start, end, owner='折返', arena='斜轨', until=20, expected=200):

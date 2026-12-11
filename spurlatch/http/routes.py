@@ -6,7 +6,9 @@ from spurlatch.http import commands
 
 PREFIX = '/latch/v1'
 COMMANDS = {
-    '/obtain': commands.obtain, '/transfer': commands.transfer, '/renew': commands.renew,
+    '/obtain': commands.obtain, '/obtain-batch': commands.obtain_batch,
+    '/batch-obtain': commands.obtain_batch, '/obtain-group': commands.obtain_batch,
+    '/transfer': commands.transfer, '/renew': commands.renew,
     '/release': commands.release, '/clock': commands.advance, '/permit': commands.permit,
 }
 

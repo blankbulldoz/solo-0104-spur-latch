@@ -3,7 +3,8 @@ import {render} from './map.js';
 
 const $ = selector => document.querySelector(selector);
 const fields = {
-  obtain: ['arena', 'owner', 'start', 'end', 'until'], transfer: ['ticket', 'owner', 'start', 'end'],
+  obtain: ['arena', 'owner', 'start', 'end', 'until'], 'obtain-batch': ['owner', 'until', 'segments'],
+  transfer: ['ticket', 'owner', 'start', 'end'],
   renew: ['ticket', 'until'], release: ['ticket'], permit: ['ticket', 'arena', 'start', 'end'], clock: ['clock'],
 };
 const command = $('#command');
@@ -15,9 +16,21 @@ function toggleFields() {
   const names = fields[$('#action').value];
   for (const label of command.querySelectorAll('[data-field]')) {
     label.hidden = !names.includes(label.dataset.field);
-    label.querySelector('input').required = !label.hidden;
+    label.querySelector('input,textarea').required = !label.hidden;
   }
   command.querySelector('.range').hidden = !names.includes('start');
+}
+
+function parseSegments(text) {
+  const rows = text.split('\n').map(line => line.trim()).filter(Boolean);
+  if (!rows.length) throw new Error('请至少填写一段：设备域,起点,终点。');
+  return rows.map((line, index) => {
+    const parts = line.split(',').map(part => part.trim());
+    if (parts.length !== 3) throw new Error(`第 ${index + 1} 段格式应为：设备域,起点,终点。`);
+    const [name, start, end] = parts;
+    if (!name) throw new Error(`第 ${index + 1} 段缺少设备域。`);
+    return {arena: name, start: Number(start), end: Number(end)};
+  });
 }
 
 function select(grant) {
@@ -67,16 +80,21 @@ async function refresh() {
 command.onsubmit = async event => {
   event.preventDefault();
   const kind = $('#action').value;
-  const data = Object.fromEntries(fields[kind].map(name => {
-    const field = command.elements[name];
-    return [name, field.type === 'number' ? field.valueAsNumber : field.value.trim()];
-  }));
+  let data;
+  try {
+    data = Object.fromEntries(fields[kind].map(name => {
+      const field = command.elements[name];
+      return [name, field.type === 'number' ? field.valueAsNumber : field.value.trim()];
+    }));
+    if (kind === 'obtain-batch') data.segments = parseSegments(data.segments);
+  } catch (error) { show(error.message, true); return; }
   const submit = command.querySelector('button');
   submit.disabled = true;
   try {
     const value = await request(kind, data);
     if (kind === 'permit') show(`提交 ${value.revision}：${value.allowed ? '允许写入' : describe(value.reason)}`, !value.allowed);
     else if (kind === 'transfer') show(`交接已确认 · 提交 ${value.revision} · 接手票 ${value.recipient.ticket} · 原方残片 ${value.residuals.length} 段`);
+    else if (kind === 'obtain-batch') show(`整组已确认 · 提交 ${value.revision} · 共 ${value.count} 段 · 组 ${value.group}\n` + value.grants.map(grant => `${grant.arena} [${grant.start}, ${grant.end}) · ${grant.ticket}`).join('\n'));
     else if (kind === 'clock') show(`时钟已推进至 ${value.clock}，${value.expired.length} 张票据到期`);
     else show(`操作已确认 · 提交 ${value.revision}${value.grant ? ` · 票据 ${value.grant.ticket}` : ''}`);
     await refresh();

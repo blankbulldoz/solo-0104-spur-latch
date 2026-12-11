@@ -8,6 +8,7 @@ const messages = {
   invalid_clock: '请填写有效的整数时钟。', unknown_view: '读视图已释放或服务已重开。',
   view_capacity: '读视图已达上限。', maintenance_busy: '卷有正在处理的维护任务。',
   volume_read_only: '卷停止受理新写权，需由值班人重开核对。', commit_uncertain: '持久化未确认，请重开核对。',
+  invalid_segments: '整组申请的段列表必须为 1 到 256 项。', invalid_segment: '整组申请中的段格式无效。',
 };
 
 export function describe(code) { return messages[code] || '请求未完成，请检查输入和连接。'; }

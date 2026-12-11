@@ -141,7 +141,7 @@ label {
   font-weight:600
 }
 
-input,select,button {
+input,select,button,textarea {
   font:inherit;
   color:inherit;
   border:1px solid #9fb6ab;
@@ -150,6 +150,11 @@ input,select,button {
   min-height:36px;
   padding:.4rem .55rem;
   min-width:0
+}
+
+textarea {
+  resize:vertical;
+  font-family:ui-monospace,monospace
 }
 
 button {

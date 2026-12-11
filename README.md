@@ -21,6 +21,7 @@ python3 -m spurlatch --volume .spur-volume --port 8946
 | 方法与路径 | 输入与结果 |
 |---|---|
 | POST `/obtain` | `arena, owner, start, end, until`。返回 `revision, grant`，冲突返回 409 和相交票据。 |
+| POST `/obtain-batch` | `owner, until, segments`；`segments` 为 1–256 个 `{arena, start, end}`。整组在同一提交生效，返回 `revision, group, confirmed, count, grants`。任一已存在票相交返回 409 `occupied`（附 `conflicts` 与 `segments` 下标），组内同域区间相交同样返回 409 `occupied`，其 `segments` 为相交段下标对；拒绝时版本与活动表不变。 |
 | POST `/transfer` | `ticket, owner, start, end`。返回 `revision, recipient, residuals`，源票撤销。 |
 | POST `/renew` | `ticket, until`。期限必须延长，返回 `revision, grant`，票号不变。 |
 | POST `/release` | `ticket`。返回 `revision, released`。 |
@@ -41,8 +42,11 @@ python3 -m compileall -q spurlatch examples
 python3 examples/walkthrough.py handoff
 python3 examples/walkthrough.py compact
 python3 examples/walkthrough.py concurrent --contrast
+python3 examples/walkthrough.py batch
+python3 examples/walkthrough.py batch-race
+python3 examples/walkthrough.py batch-recovery
 python3 examples/walkthrough.py truncation
 python3 examples/walkthrough.py refusal
 ```
 
-`python3 examples/walkthrough.py --help` 列出可独立复演的生产流程。重开示例会启动和结束自己的进程，只操作自动创建的临时卷。`recovery` 验证无损退出后重放，`truncation` 加入不完整尾帧，`refusal` 移走临时卷里一个被引用的段。没有单独的测试套件，测试留待后续。
+`python3 examples/walkthrough.py --help` 列出可独立复演的生产流程。重开示例会启动和结束自己的进程，只操作自动创建的临时卷。`batch` 覆盖四设备域各 32 张不相交票上的一次 8 段整组申请（含异域同地址与同域相接），以及末段仅一字节相交时整组拒绝且版本不变；`batch-race` 让两组争用同一目标并保留普通申请与固定视图，要求 750 毫秒内观察到双方最终结果；`batch-recovery` 在两组裁决后强杀重开，核对胜出组全部票可核验且失手组无部分占用。`recovery` 验证无损退出后重放，`truncation` 加入不完整尾帧，`refusal` 移走临时卷里一个被引用的段。没有单独的测试套件，测试留待后续。
