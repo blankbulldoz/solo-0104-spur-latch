@@ -11,6 +11,7 @@ from urllib.request import Request, urlopen
 
 class Service:
     def __init__(self, root):
+        self.root = root
         self.process = subprocess.Popen(
             [sys.executable, '-m', 'spurlatch', '--port', '0', '--volume', str(root)],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
@@ -71,6 +72,12 @@ class Service:
     def job(self, kind):
         key = self.call(kind, {}, 202)['job']
         return self.wait(key)
+
+    def audit(self, arena, start, end, **bounds):
+        return self.call('audit', dict(arena=arena, start=start, end=end, **bounds))
+
+    def window(self, view):
+        return self.call(f'audit/{view}')
 
     def wait(self, key):
         deadline = time.monotonic() + 6

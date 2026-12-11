@@ -1,5 +1,5 @@
 import {describe, request} from './wire.js';
-import {render} from './map.js';
+import {render, renderAudit} from './map.js';
 
 const $ = selector => document.querySelector(selector);
 const fields = {
@@ -96,6 +96,27 @@ $('#unpin').onclick = async () => {
   $('#unpin').disabled = true;
   try { await request('unpin', {view}); view = null; await refresh(); }
   catch (error) { show(error.message, true); await refresh(); }
+};
+$('#audit-form').onsubmit = async event => {
+  event.preventDefault();
+  const form = event.currentTarget.elements;
+  const query = {
+    arena: form.arena.value.trim(), start: form.start.valueAsNumber, end: form.end.valueAsNumber,
+  };
+  if (form.clock_from.value !== '') query.clock_from = form.clock_from.valueAsNumber;
+  if (form.clock_to.value !== '') query.clock_to = form.clock_to.valueAsNumber;
+  const output = $('#audit-result');
+  const submit = event.currentTarget.querySelector('button');
+  submit.disabled = true;
+  try {
+    const result = await request('audit', query);
+    output.hidden = true;
+    renderAudit(result);
+  } catch (error) {
+    output.hidden = false;
+    output.textContent = error.message;
+    output.dataset.error = true;
+  } finally { submit.disabled = false; }
 };
 for (const button of document.querySelectorAll('[data-job]')) {
   button.onclick = async () => {

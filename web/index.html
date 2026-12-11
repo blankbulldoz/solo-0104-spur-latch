@@ -44,6 +44,20 @@
       </section>
     </div>
     <section class="maintenance" aria-labelledby="disk-title"><div><h2 id="disk-title">卷维护</h2><p id="recovery">等待读取恢复结果</p></div><div class="actions"><button data-job="flush">刷段</button><button data-job="compact">压实</button></div><output id="job" aria-live="polite"></output></section>
+    <section class="audit" aria-labelledby="audit-title">
+      <div class="section-head"><div><h2 id="audit-title">归属复盘</h2><p id="audit-label">按设备域、字节区间和逻辑时钟回看持有先后</p></div></div>
+      <form id="audit-form" class="filter">
+        <label>设备域 <input name="arena" value="斜轨" maxlength="48" required></label>
+        <label>起点 <input type="number" name="start" min="0" value="0" required></label>
+        <label>终点 <input type="number" name="end" min="1" value="128" required></label>
+        <label>起始时钟 <input type="number" name="clock_from" min="0" placeholder="启用时点"></label>
+        <label>截止时钟 <input type="number" name="clock_to" min="0" placeholder="现行"></label>
+        <button class="primary">发起复盘</button>
+      </form>
+      <p id="audit-view" hidden></p>
+      <div id="audit-segments"></div>
+      <output id="audit-result" aria-live="polite" hidden></output>
+    </section>
   </main>
   <script type="module" src="/desk.js"></script>
 </body>

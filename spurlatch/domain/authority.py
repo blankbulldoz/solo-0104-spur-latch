@@ -1,3 +1,4 @@
+from spurlatch.domain import audit
 from spurlatch.domain.grant import Grant
 from spurlatch.errors import RequestError
 
@@ -9,9 +10,10 @@ def grant_key(ticket):
 
 
 class Authority:
-    def __init__(self, state, revision):
+    def __init__(self, state, revision, audit_enabled=False):
         self.state = state
         self.revision = revision
+        self.events = audit.EventLog(audit_enabled)
         row = state.get(CLOCK_KEY, revision)
         self.now = row.value if row else 0
 

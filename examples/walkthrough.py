@@ -194,8 +194,60 @@ def recovery(root, mode):
     return {'revision': before['revision'], 'clock': before['clock'], 'state': grant_shapes(before['grants']), 'reopens': reports}
 
 
+def audit_tenure(app, contrast):
+    """One 128-ticket arena, 32 changes, then replay the window across a reopen."""
+    arena = '斜轨'
+    tickets = [app.grant(index * 16, index * 16 + 16, owner=f'主{index}', arena=arena, until=40 + index % 13)
+               for index in range(128)]
+    app.call('audit/enable', {}, 201)
+    clock = 0
+    for step in range(32):
+        grant = tickets[step]
+        if step % 4 == 0:
+            transfer(app, grant, grant['start'], grant['start'] + 4, owner=f'接{step}')
+        elif step % 4 == 1:
+            app.call('renew', {'ticket': grant['ticket'], 'until': 60 + step})
+        elif step % 4 == 2:
+            app.call('release', {'ticket': grant['ticket']})
+        else:
+            clock += 1
+            app.call('clock', {'clock': clock})
+    # Same clock value, transfer then release: the short tenure must stay visible.
+    holder = app.grant(4096, 4128, owner='同刻', arena=arena, until=99)
+    clock += 1
+    app.call('clock', {'clock': clock})
+    receipt = transfer(app, holder, 4096, 4112, owner='短持')
+    app.call('release', {'ticket': receipt['recipient']['ticket']})
+    started = perf_counter()
+    first = app.audit(arena, 0, 8192)
+    elapsed_ms = (perf_counter() - started) * 1000
+    ensure(first['elapsed_ms'] <= 1000 and elapsed_ms <= 1000, '复盘超出 1 秒窗口')
+    short = [item for segment in first['segments'] if segment['start'] == 4096
+             for item in segment['timeline']]
+    ensure(any(item['to']['clock'] == clock and any(
+        entry['owner'] == '短持' and entry['to_kind'] == 'release' for entry in item['holders'])
+        for item in short), '同刻交接的短暂归属被抹掉')
+    ensure(any(segment['timeline'] and any(period['gap'] for period in segment['timeline'])
+               for segment in first['segments']), '空档没有被标出')
+    for _ in range(3):
+        app.job('flush')
+        app.job('compact')
+    app.close(kill=True)
+    with Service(app.root) as reopened:
+        later = reopened.grant(4096, 4112, owner='重开后', arena=arena, until=200)
+        second = reopened.window(first['view'])
+        ensure(second['segments'] == first['segments'], '重开后的顺序或边界改变')
+        ensure(second['window'] == first['window'], '重开后窗口边界改变')
+        owners = {entry['owner'] for segment in second['segments']
+                  for period in segment['timeline'] for entry in period['holders']}
+        ensure(later['owner'] not in owners, '重开后才生效的票写回了旧窗口')
+    return {'view': first['view'], 'segments': len(first['segments']),
+            'elapsed_ms': first['elapsed_ms'], 'replayed': second['revision'] == first['revision']}
+
+
 CASES = {'allocate': allocate, 'dual': dual, 'handoff': handoff, 'permit': permit, 'renew': renew,
-         'release': release, 'clock': clock, 'views': views, 'flush': flush, 'compact': compact, 'concurrent': concurrent}
+         'release': release, 'clock': clock, 'views': views, 'flush': flush, 'compact': compact,
+         'concurrent': concurrent, 'audit': audit_tenure}
 
 
 def main():

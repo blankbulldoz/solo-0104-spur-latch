@@ -7,6 +7,9 @@ const messages = {
   deadline_not_extended: '新期限必须晚于原期限。', clock_not_advanced: '新时钟必须向前推进。',
   invalid_clock: '请填写有效的整数时钟。', unknown_view: '读视图已释放或服务已重开。',
   view_capacity: '读视图已达上限。', maintenance_busy: '卷有正在处理的维护任务。',
+  invalid_limit: '分段上限超出允许范围。', outside_window: '时钟范围必须落在启用复盘之后、现行时钟之前。',
+  unknown_audit: '该复盘窗口不存在或属于更早的卷。', invalid_clock_range: '起始时钟不能晚于截止时钟。',
+  invalid_audit_event: '复盘记录不可解析。', audit_deadline: '复盘未能在 1 秒内返回。',
   volume_read_only: '卷停止受理新写权，需由值班人重开核对。', commit_uncertain: '持久化未确认，请重开核对。',
 };
 

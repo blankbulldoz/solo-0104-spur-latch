@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from spurlatch.domain import audit
 from spurlatch.domain.grant import Grant
 from spurlatch.domain.input import clock, token
 from spurlatch.errors import DamagedVolume, RequestError
@@ -27,14 +28,27 @@ class Row:
         key, revision, value = data
         valid_revision(revision)
         try:
-            if key == '!clock':
-                clock(value)
-            elif isinstance(key, str) and key.startswith('t:'):
-                identity = token(key[2:])
-                if value is not None and Grant.decode(value).ticket != identity:
-                    raise DamagedVolume('票据身份与版本键不一致')
-            else:
-                raise DamagedVolume('无效版本键')
+            check(key, value, revision)
         except RequestError as exc:
             raise DamagedVolume('无效版本数据') from exc
         return cls(key, revision, value)
+
+
+def check(key, value, revision):
+    """Validate a version row by key family."""
+    if key == '!clock':
+        clock(value)
+    elif key == audit.BASE_KEY:
+        audit.check_base(value)
+    elif isinstance(key, str) and key.startswith(audit.WINDOW_PREFIX):
+        audit.check_window(key, value)
+    elif isinstance(key, str) and key.startswith(audit.EVENT_PREFIX):
+        event_revision, _ = audit.check_event(key, value)
+        if event_revision != revision:
+            raise DamagedVolume('复盘事件序号与行不一致')
+    elif isinstance(key, str) and key.startswith('t:'):
+        identity = token(key[2:])
+        if value is not None and Grant.decode(value).ticket != identity:
+            raise DamagedVolume('票据身份与版本键不一致')
+    else:
+        raise DamagedVolume('无效版本键')

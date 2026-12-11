@@ -38,3 +38,9 @@ def advance(volume, data):
 def permit(volume, data):
     ticket, arena, start, end = fields(data, 'ticket', 'arena', 'start', 'end')
     return volume.permit(token(ticket), label(arena), Interval.parse(start, end))
+
+
+def audit(volume, data):
+    if set(data) - {'arena', 'start', 'end', 'clock_from', 'clock_to', 'limit'}:
+        raise RequestError(422, 'invalid_fields')
+    return volume.audit(data)

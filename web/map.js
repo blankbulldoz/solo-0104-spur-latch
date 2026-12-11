@@ -46,3 +46,32 @@ export function render(grants, select) {
     lanes.append(lane);
   }
 }
+
+function stamp(point) {
+  const revision = point.revision === null ? '' : ` @${point.revision}`;
+  return `${point.clock}${revision}`;
+}
+
+export function renderAudit(result) {
+  const host = document.querySelector('#audit-segments');
+  const label = document.querySelector('#audit-view');
+  host.replaceChildren();
+  label.hidden = false;
+  label.textContent = `窗口 ${result.view} · 提交 ${result.window.from.revision}→${result.window.to.revision}`
+    + ` · 时钟 ${result.window.from.clock}→${result.window.to.clock}${result.truncated ? ` · 分段截断，下一次从 ${result.next_start} 起` : ''}`;
+  for (const segment of result.segments) {
+    const block = element('div');
+    block.className = 'gate';
+    block.append(element('h3', `[${segment.start}, ${segment.end})`));
+    const list = element('ol');
+    for (const period of segment.timeline) {
+      const item = element('li');
+      item.className = period.gap ? 'void' : 'held';
+      const who = period.gap ? '空档' : period.holders.map(holder => `${holder.owner}（${holder.from_kind}→${holder.to_kind}）`).join('、');
+      item.textContent = `${stamp(period.from)} → ${stamp(period.to)}：${who}`;
+      list.append(item);
+    }
+    block.append(list);
+    host.append(block);
+  }
+}
