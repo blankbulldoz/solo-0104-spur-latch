@@ -193,6 +193,35 @@ button:disabled {
   gap:.55rem
 }
 
+.pieces {
+  display:grid;
+  gap:.45rem;
+  padding:.55rem;
+  border:1px solid var(--line);
+  border-radius:6px
+}
+
+.pieces .hint {
+  margin:0;
+  font-size:.8rem;
+  font-weight:500
+}
+
+.pieces .piece-row {
+  display:grid;
+  grid-template-columns:1.4fr 1fr 1fr auto;
+  align-items:end;
+  gap:.45rem
+}
+
+.pieces .piece-row .drop {
+  min-height:36px
+}
+
+.pieces > button {
+  justify-self:start
+}
+
 .scroll {
   overflow:auto
 }

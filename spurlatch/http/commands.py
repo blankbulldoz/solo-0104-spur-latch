@@ -20,6 +20,22 @@ def transfer(volume, data):
     return volume.change(changes.transfer, token(ticket), label(owner), Interval.parse(start, end))
 
 
+def transfers(volume, data):
+    ticket, pieces = fields(data, 'ticket', 'pieces')
+    return volume.change(changes.transfer_many, token(ticket), parse_pieces(pieces))
+
+
+def parse_pieces(pieces):
+    if not isinstance(pieces, list) or not pieces or len(pieces) > changes.PIECE_LIMIT:
+        raise RequestError(422, 'invalid_pieces')
+    parts = []
+    for piece in pieces:
+        if not isinstance(piece, dict) or set(piece) != {'owner', 'start', 'end'}:
+            raise RequestError(422, 'invalid_pieces')
+        parts.append((label(piece['owner']), Interval.parse(piece['start'], piece['end'])))
+    return parts
+
+
 def renew(volume, data):
     ticket, until = fields(data, 'ticket', 'until')
     return volume.change(changes.renew, token(ticket), clock(until))

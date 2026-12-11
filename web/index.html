@@ -31,11 +31,16 @@
       <section class="console" aria-labelledby="action-title">
         <h2 id="action-title">办理写权</h2>
         <form id="command">
-          <label>操作<select name="action" id="action"><option value="obtain">申请写权</option><option value="transfer">交接子区间</option><option value="renew">续期</option><option value="release">释放写权</option><option value="permit">核验写入</option><option value="clock">推进时钟</option></select></label>
+          <label>操作<select name="action" id="action"><option value="obtain">申请写权</option><option value="transfer">交接子区间</option><option value="transfers">交接给多方</option><option value="renew">续期</option><option value="release">释放写权</option><option value="permit">核验写入</option><option value="clock">推进时钟</option></select></label>
           <label data-field="arena">设备域<input name="arena" value="斜轨" maxlength="48"></label>
           <label data-field="owner">持有人<input name="owner" value="折返" maxlength="48"></label>
           <div class="range"><label data-field="start">起点（含）<input type="number" name="start" min="0" value="0"></label><label data-field="end">终点（不含）<input type="number" name="end" min="1" value="128"></label></div>
-          <label data-field="ticket">票据<input name="ticket" minlength="32" maxlength="32" spellcheck="false"></label>
+          <label data-field="ticket">票据<input name="ticket" minlength="32" maxlength="32" spellcheck="false" pattern="[0-9a-f]{32}" title="32 位十六进制票号"></label>
+          <div class="pieces" data-field="pieces" hidden>
+            <p class="hint">每段一位接手人。受让区间须互不重叠，其余部分仍归原持有人。</p>
+            <div id="piece-rows"></div>
+            <button type="button" id="add-piece">再加一段</button>
+          </div>
           <label data-field="until">期限<input type="number" name="until" min="1" value="20"></label>
           <label data-field="clock">新时钟<input type="number" name="clock" min="1" value="1"></label>
           <button class="primary">提交操作</button>

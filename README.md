@@ -22,6 +22,7 @@ python3 -m spurlatch --volume .spur-volume --port 8946
 |---|---|
 | POST `/obtain` | `arena, owner, start, end, until`。返回 `revision, grant`，冲突返回 409 和相交票据。 |
 | POST `/transfer` | `ticket, owner, start, end`。返回 `revision, recipient, residuals`，源票撤销。 |
+| POST `/transfers` | `ticket, pieces`，每片 `owner, start, end`。返回 `revision, recipients, residuals`，源票撤销；各片重叠、越界或与原持有人同名时整笔 409 `invalid_transfer`，不推进版本。 |
 | POST `/renew` | `ticket, until`。期限必须延长，返回 `revision, grant`，票号不变。 |
 | POST `/release` | `ticket`。返回 `revision, released`。 |
 | POST `/clock` | `clock`。严格向前推进，返回 `revision, clock, expired`。 |
@@ -39,10 +40,14 @@ python3 -m spurlatch --volume .spur-volume --port 8946
 ```bash
 python3 -m compileall -q spurlatch examples
 python3 examples/walkthrough.py handoff
+python3 examples/walkthrough.py fanout
+python3 examples/walkthrough.py fanout --contrast
+python3 examples/walkthrough.py fanout_recovery
+python3 examples/walkthrough.py fanout_recovery --contrast
 python3 examples/walkthrough.py compact
 python3 examples/walkthrough.py concurrent --contrast
 python3 examples/walkthrough.py truncation
 python3 examples/walkthrough.py refusal
 ```
 
-`python3 examples/walkthrough.py --help` 列出可独立复演的生产流程。重开示例会启动和结束自己的进程，只操作自动创建的临时卷。`recovery` 验证无损退出后重放，`truncation` 加入不完整尾帧，`refusal` 移走临时卷里一个被引用的段。没有单独的测试套件，测试留待后续。
+`python3 examples/walkthrough.py --help` 列出可独立复演的生产流程。重开示例会启动和结束自己的进程，只操作自动创建的临时卷。`recovery` 验证无损退出后重放，`truncation` 加入不完整尾帧，`refusal` 移走临时卷里一个被引用的段。`fanout` 在 128 张活动票的卷上把 `[0,128)` 分成三片同时交给三方并逐票核验，`fanout --contrast` 换成末片比前片多一字节的重叠输入，要求在 750 毫秒内整笔拒绝且原票仍可用；`fanout_recovery` 对同样两种输入各跑一次，在压实与刷段前后用并发读取和固定视图核对整份分布，成功后旧票拒绝，重开后逐张新票边界仍正确。没有单独的测试套件，测试留待后续。

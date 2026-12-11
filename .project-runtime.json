@@ -69,6 +69,26 @@
     {
       "workflow_id": "refusal",
       "command": "python3 examples/walkthrough.py refusal"
+    },
+    {
+      "workflow_id": "fanout",
+      "command": "python3 examples/walkthrough.py fanout"
+    },
+    {
+      "workflow_id": "fanout_contrast",
+      "command": "python3 examples/walkthrough.py fanout --contrast"
+    },
+    {
+      "workflow_id": "fanout_single",
+      "command": "python3 examples/walkthrough.py fanout_single"
+    },
+    {
+      "workflow_id": "fanout_recovery",
+      "command": "python3 examples/walkthrough.py fanout_recovery"
+    },
+    {
+      "workflow_id": "fanout_recovery_contrast",
+      "command": "python3 examples/walkthrough.py fanout_recovery --contrast"
     }
   ]
 }

@@ -4,6 +4,7 @@ const messages = {
   unknown_ticket: '票据已释放、已交接或不存在。', expired_ticket: '票据已经到期。',
   outside_ticket: '请求超出票据的设备域或字节边界。', invalid_ticket: '票据格式无效。',
   invalid_transfer: '接手范围必须属于原票，接手人与原持有人须不同。',
+  invalid_pieces: '多方交接至少一段，每段须有接手人和有效区间，最多 64 段。',
   deadline_not_extended: '新期限必须晚于原期限。', clock_not_advanced: '新时钟必须向前推进。',
   invalid_clock: '请填写有效的整数时钟。', unknown_view: '读视图已释放或服务已重开。',
   view_capacity: '读视图已达上限。', maintenance_busy: '卷有正在处理的维护任务。',

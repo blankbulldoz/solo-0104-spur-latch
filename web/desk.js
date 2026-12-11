@@ -4,6 +4,7 @@ import {render} from './map.js';
 const $ = selector => document.querySelector(selector);
 const fields = {
   obtain: ['arena', 'owner', 'start', 'end', 'until'], transfer: ['ticket', 'owner', 'start', 'end'],
+  transfers: ['ticket', 'pieces'],
   renew: ['ticket', 'until'], release: ['ticket'], permit: ['ticket', 'arena', 'start', 'end'], clock: ['clock'],
 };
 const command = $('#command');
@@ -11,11 +12,30 @@ let view = null;
 let arena = '';
 let refreshVersion = 0;
 
+function pieceRow() {
+  const row = document.createElement('div');
+  row.className = 'piece-row';
+  row.innerHTML = '<label>接手人<input name="owner" maxlength="48" value="北槽"></label>'
+    + '<label>起点<input type="number" name="start" min="0"></label>'
+    + '<label>终点<input type="number" name="end" min="1"></label>'
+    + '<button type="button" class="drop">移除</button>';
+  row.querySelector('.drop').onclick = () => row.remove();
+  return row;
+}
+
+function addPiece(values = {}) {
+  const row = pieceRow();
+  for (const name of ['owner', 'start', 'end']) {
+    if (values[name] !== undefined) row.querySelector(`[name="${name}"]`).value = values[name];
+  }
+  $('#piece-rows').append(row);
+}
+
 function toggleFields() {
   const names = fields[$('#action').value];
   for (const label of command.querySelectorAll('[data-field]')) {
     label.hidden = !names.includes(label.dataset.field);
-    label.querySelector('input').required = !label.hidden;
+    for (const input of label.querySelectorAll('input')) input.required = !label.hidden && input.name !== 'start' && input.name !== 'end';
   }
   command.querySelector('.range').hidden = !names.includes('start');
 }
@@ -67,16 +87,26 @@ async function refresh() {
 command.onsubmit = async event => {
   event.preventDefault();
   const kind = $('#action').value;
-  const data = Object.fromEntries(fields[kind].map(name => {
-    const field = command.elements[name];
-    return [name, field.type === 'number' ? field.valueAsNumber : field.value.trim()];
-  }));
-  const submit = command.querySelector('button');
+  let data;
+  if (kind === 'transfers') {
+    data = {ticket: command.elements.ticket.value.trim(), pieces: [...$('#piece-rows').children].map(row => ({
+      owner: row.querySelector('[name="owner"]').value.trim(),
+      start: row.querySelector('[name="start"]').valueAsNumber,
+      end: row.querySelector('[name="end"]').valueAsNumber,
+    }))};
+  } else {
+    data = Object.fromEntries(fields[kind].map(name => {
+      const field = command.elements[name];
+      return [name, field.type === 'number' ? field.valueAsNumber : field.value.trim()];
+    }));
+  }
+  const submit = command.querySelector('button.primary');
   submit.disabled = true;
   try {
     const value = await request(kind, data);
     if (kind === 'permit') show(`提交 ${value.revision}：${value.allowed ? '允许写入' : describe(value.reason)}`, !value.allowed);
     else if (kind === 'transfer') show(`交接已确认 · 提交 ${value.revision} · 接手票 ${value.recipient.ticket} · 原方残片 ${value.residuals.length} 段`);
+    else if (kind === 'transfers') show(`多方交接已确认 · 提交 ${value.revision} · 接手票 ${value.recipients.length} 张 · 原方残片 ${value.residuals.length} 段`);
     else if (kind === 'clock') show(`时钟已推进至 ${value.clock}，${value.expired.length} 张票据到期`);
     else show(`操作已确认 · 提交 ${value.revision}${value.grant ? ` · 票据 ${value.grant.ticket}` : ''}`);
     await refresh();
@@ -84,6 +114,7 @@ command.onsubmit = async event => {
   finally { submit.disabled = false; }
 };
 
+$('#add-piece').onclick = () => addPiece();
 $('#action').onchange = toggleFields;
 $('#refresh').onclick = refresh;
 $('#filter').onsubmit = event => { event.preventDefault(); arena = event.currentTarget.elements.arena.value.trim(); refresh(); };
@@ -115,4 +146,6 @@ for (const button of document.querySelectorAll('[data-job]')) {
   };
 }
 toggleFields();
+addPiece({owner: '北槽', start: 0, end: 16});
+addPiece({owner: '南槽', start: 32, end: 64});
 refresh();
