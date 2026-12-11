@@ -43,6 +43,10 @@ python3 examples/walkthrough.py compact
 python3 examples/walkthrough.py concurrent --contrast
 python3 examples/walkthrough.py truncation
 python3 examples/walkthrough.py refusal
+# 恢复验收组：4 不可变段/128 活动票同种子，覆盖正常重开、WAL 短尾、
+# 完整失序事务三现场，实测 2 s 就绪/拒绝与 96 MiB 峰值 RSS 闸门
+python3 tests/recovery_acceptance.py
+# 或 bash tests/run_acceptance.sh；详见 tests/README.md
 ```
 
-`python3 examples/walkthrough.py --help` 列出可独立复演的生产流程。重开示例会启动和结束自己的进程，只操作自动创建的临时卷。`recovery` 验证无损退出后重放，`truncation` 加入不完整尾帧，`refusal` 移走临时卷里一个被引用的段。没有单独的测试套件，测试留待后续。
+`python3 examples/walkthrough.py --help` 列出可独立复演的生产流程。重开示例会启动和结束自己的进程，只操作自动创建的临时卷。`recovery` 验证无损退出后重放，`truncation` 加入不完整尾帧，`refusal` 移走临时卷里一个被引用的段。`tests/recovery_acceptance.py` 是独立的自动复跑恢复验收：每个现场在独立 Linux 卷（默认 `/dev/shm` tmpfs，可用 `--volume-root` 指向专用卷）上启动真实 HTTP 子进程，在 SIGKILL 前落盘确认回执，分别判定旧票拒绝与接手票可写、中断前复核固定视图、短尾只截断一次且二次重开不再截断、完整失序事务退出码 2 拒绝就绪，并实际计量启动时延与峰值 RSS，失约即以非零码失败；证据与机器可读报告写入运行目录的 `report.json`。
