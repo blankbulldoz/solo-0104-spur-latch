@@ -30,6 +30,8 @@ def get(volume, path, query):
 
 
 def post(volume, path, data):
+    if path == '/permit/recheck':
+        return 200, commands.recheck_permit(volume, data)
     if path in COMMANDS:
         return 200, COMMANDS[path](volume, data)
     if path == '/unpin':

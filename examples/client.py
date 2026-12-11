@@ -63,10 +63,22 @@ class Service:
     def grants(self, **query):
         return self.call(f'grants?{urlencode(query)}')
 
-    def permit(self, grant, start=None, end=None):
-        return self.call('permit', dict(ticket=grant['ticket'], arena=grant['arena'],
-                                       start=grant['start'] if start is None else start,
-                                       end=grant['end'] if end is None else end))
+    def permit(self, grant, start=None, end=None, mode=None):
+        body = dict(ticket=grant['ticket'], arena=grant['arena'],
+                    start=grant['start'] if start is None else start,
+                    end=grant['end'] if end is None else end)
+        if mode is not None:
+            body['mode'] = mode
+        return self.call('permit', body)
+
+    def prefix(self, grant, start, end, **extra):
+        body = dict(ticket=grant['ticket'], arena=grant['arena'], start=start, end=end,
+                    mode='prefix', **extra)
+        return self.call('permit', body)
+
+    def recheck(self, ticket, arena, start, end, revision, clock, mode='prefix'):
+        return self.call('permit/recheck', dict(ticket=ticket, arena=arena, start=start, end=end,
+                                                revision=revision, clock=clock, mode=mode))
 
     def job(self, kind):
         key = self.call(kind, {}, 202)['job']

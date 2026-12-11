@@ -1,10 +1,11 @@
-import {describe, request} from './wire.js';
+import {describe, describeStop, request} from './wire.js';
 import {render} from './map.js';
 
 const $ = selector => document.querySelector(selector);
 const fields = {
   obtain: ['arena', 'owner', 'start', 'end', 'until'], transfer: ['ticket', 'owner', 'start', 'end'],
-  renew: ['ticket', 'until'], release: ['ticket'], permit: ['ticket', 'arena', 'start', 'end'], clock: ['clock'],
+  renew: ['ticket', 'until'], release: ['ticket'],
+  permit: ['ticket', 'arena', 'start', 'end', 'mode'], clock: ['clock'],
 };
 const command = $('#command');
 let view = null;
@@ -15,7 +16,8 @@ function toggleFields() {
   const names = fields[$('#action').value];
   for (const label of command.querySelectorAll('[data-field]')) {
     label.hidden = !names.includes(label.dataset.field);
-    label.querySelector('input').required = !label.hidden;
+    const control = label.querySelector('input,select');
+    if (control) control.required = !label.hidden;
   }
   command.querySelector('.range').hidden = !names.includes('start');
 }
@@ -75,8 +77,21 @@ command.onsubmit = async event => {
   submit.disabled = true;
   try {
     const value = await request(kind, data);
-    if (kind === 'permit') show(`提交 ${value.revision}：${value.allowed ? '允许写入' : describe(value.reason)}`, !value.allowed);
-    else if (kind === 'transfer') show(`交接已确认 · 提交 ${value.revision} · 接手票 ${value.recipient.ticket} · 原方残片 ${value.residuals.length} 段`);
+    if (kind === 'permit') {
+      if (value.mode === 'prefix') {
+        const verdict = value.complete
+          ? '请求整段均在票据覆盖内，允许写入。'
+          : describeStop(value.stop_reason, value.clock);
+        const message = [
+          `提交 ${value.revision} · 时钟 ${value.clock} · 前缀核验`,
+          `可写前缀 [${value.prefix.start}, ${value.prefix.end})，${value.writable_bytes} 字节，可推进到 ${value.advance_to}`,
+          verdict,
+        ].join('\n');
+        show(message, !value.prefix_allowed);
+      } else {
+        show(`提交 ${value.revision}：${value.allowed ? '允许写入' : describe(value.reason)}`, !value.allowed);
+      }
+    } else if (kind === 'transfer') show(`交接已确认 · 提交 ${value.revision} · 接手票 ${value.recipient.ticket} · 原方残片 ${value.residuals.length} 段`);
     else if (kind === 'clock') show(`时钟已推进至 ${value.clock}，${value.expired.length} 张票据到期`);
     else show(`操作已确认 · 提交 ${value.revision}${value.grant ? ` · 票据 ${value.grant.ticket}` : ''}`);
     await refresh();

@@ -234,6 +234,8 @@ th,td {
   padding:.7rem;
   background:#eef5ed;
   font-size:.84rem;
+  line-height:1.55;
+  white-space:pre-line;
   overflow-wrap:anywhere
 }
 

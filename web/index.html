@@ -36,6 +36,7 @@
           <label data-field="owner">持有人<input name="owner" value="折返" maxlength="48"></label>
           <div class="range"><label data-field="start">起点（含）<input type="number" name="start" min="0" value="0"></label><label data-field="end">终点（不含）<input type="number" name="end" min="1" value="128"></label></div>
           <label data-field="ticket">票据<input name="ticket" minlength="32" maxlength="32" spellcheck="false"></label>
+          <label data-field="mode">核验方式<select name="mode"><option value="full">整段核验（原结果）</option><option value="prefix">最大可写前缀（返回可推进终点与停止原因）</option></select></label>
           <label data-field="until">期限<input type="number" name="until" min="1" value="20"></label>
           <label data-field="clock">新时钟<input type="number" name="clock" min="1" value="1"></label>
           <button class="primary">提交操作</button>

@@ -66,6 +66,28 @@ class Volume:
             self.writable()
             return Authority(self.state, self.revision).permit(ticket, arena, span)
 
+    def prefix_permit(self, ticket, arena, span):
+        with self.lock:
+            self.writable()
+            return Authority(self.state, self.revision).prefix_permit(ticket, arena, span)
+
+    def permit_prefix(self, ticket, arena, span):
+        return self.prefix_permit(ticket, arena, span)
+
+    def recheck_permit(self, ticket, arena, span, revision, clock=None, prefix=False):
+        """Recompute a prior permit at the revision/clock it returned.
+
+        Read-only: it opens the versioned state at the recorded revision and
+        never advances the volume. Rows no longer retained by compaction are
+        reported through the usual snapshot visibility rules.
+        """
+        with self.lock:
+            if type(revision) is not int or revision < 1 or revision > self.revision:
+                raise RequestError(422, 'invalid_revision', current=self.revision)
+            authority = Authority(self.state, revision)
+            decision = authority.recheck(ticket, arena, span, clock=clock, prefix=prefix)
+            return {'rechecked': True, **decision}
+
     def status(self):
         with self.lock:
             return {'revision': self.revision, 'durable': self.catalog.durable,

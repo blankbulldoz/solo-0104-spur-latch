@@ -4,6 +4,7 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Thread
 from time import perf_counter
 
 from client import Service, add_bytes
@@ -56,6 +57,127 @@ def permit(app, contrast):
     result = app.permit(first, 64, 129 if contrast else 128)
     ensure(result['allowed'] == (not contrast), '跨界许可错误')
     return result
+
+
+def prefix(app, contrast):
+    """r006: max writable prefix from the request start, plus the handoff trap
+    and version/clock recheck. Mirrors the task scenario on arena 斜轨."""
+    first = app.grant(0, 128)
+    neighbor = app.grant(128, 192, owner='渡线')
+    view = app.call('pin', {}, 201)['view']
+    request = dict(ticket=first['ticket'], arena='斜轨', start=64, end=129, mode='prefix')
+
+    reach = app.call('permit', request)
+    ensure(reach['advance_to'] == 128 and reach['writable_bytes'] == 64, '前缀应可推进到 128（64 字节）')
+    ensure(reach['prefix'] == {'start': 64, 'end': 128, 'length': 64}, '前缀区间对象错误')
+    ensure(reach['reason'] == 'outside_ticket' and reach['stop_reason']['code'] == 'outside_ticket',
+           '停止原因应为 outside_ticket')
+    ensure(reach['stop_reason']['at'] == 128 and reach['stopped_at'] == 128, '停止位置应为 128')
+    ensure(reach['stop_reason']['blocker'] is not None
+           and reach['stop_reason']['blocker']['ticket'] == neighbor['ticket'], '停止原因未指到相邻持有票')
+    ensure(reach['allowed'] is False and reach['complete'] is False and reach['prefix_allowed'] is True,
+           '前缀模式的基础判定语义错误')
+
+    from_128 = app.call('permit', {**request, 'start': 128, 'end': 129})
+    ensure(from_128['writable_bytes'] == 0 and from_128['writable'] == 0
+           and from_128['advance_to'] == 128 and from_128['prefix_allowed'] is False, '从 128 起应零可写')
+    ensure(from_128['blocked_by']['ticket'] == neighbor['ticket'], '128 处应被相邻票阻挡')
+    whole_128 = app.call('permit', {**request, 'start': 128, 'end': 192})
+    ensure(whole_128['writable_bytes'] == 0, '[128,192) 对旧票也应零可写')
+
+    # 原来的整段核验调用：不带选择器，响应保持原四字段契约。
+    strict = app.permit(first, 64, 129)
+    ensure(set(strict) == {'allowed', 'reason', 'revision', 'clock'}, '整段核验响应字段被改变')
+    ensure(strict == {'allowed': False, 'reason': 'outside_ticket',
+                      'revision': reach['revision'], 'clock': reach['clock']}, '整段核验结果被改变')
+
+    # 每笔许可都能用它自己返回的卷版本和时钟复核。
+    audit = app.recheck(first['ticket'], '斜轨', 64, 129, reach['revision'], reach['clock'])
+    ensure(audit['advance_to'] == 128 and audit['writable_bytes'] == 64
+           and audit['stop_reason']['blocker']['ticket'] == neighbor['ticket'], '返回版本/时钟复核不一致')
+
+    if contrast:
+        # 兼容的布尔简写与 mode 别名。
+        flagged = app.call('permit', dict(ticket=first['ticket'], arena='斜轨', start=64, end=129, prefix=True))
+        ensure(flagged['advance_to'] == 128, 'prefix=true 简写未生效')
+        aliased = app.call('permit', dict(ticket=first['ticket'], arena='斜轨', start=64, end=129, mode='partial'))
+        ensure(aliased['writable_bytes'] == 64, 'mode=partial 别名未生效')
+        bad = app.call('permit', dict(ticket=first['ticket'], arena='斜轨', start=64, end=129, mode='bogus'),
+                       expected=422)
+        ensure(bad['error'] == 'invalid_mode', '非法 mode 未拒绝')
+
+    # 交接 [32,96) 给北槽：旧票同一提交撤销，残片 [0,32) 与 [96,128) 发新票。
+    receipt = transfer(app, first, 32, 96, owner='北槽')
+    pinned = app.grants(view=view)
+    ensure(any(g['ticket'] == first['ticket'] for g in pinned['grants']), '固定视图不应随交接改变')
+    ensure(not any(g['ticket'] == first['ticket'] for g in app.grants()['grants']), '现行表仍有旧票')
+
+    # 拿旧票重试同一请求（以及从 128 起的请求）：必须零可写、原因 unknown_ticket。
+    retry = app.call('permit', request)
+    ensure(retry['writable_bytes'] == 0 and retry['advance_to'] == 64
+           and retry['reason'] == 'unknown_ticket', '交接后旧票重试 [64,129) 必须为零')
+    retry_128 = app.call('permit', {**request, 'start': 128, 'end': 129})
+    ensure(retry_128['writable_bytes'] == 0 and retry_128['advance_to'] == 128
+           and retry_128['reason'] == 'unknown_ticket', '交接后旧票从 128 重试必须为零')
+    ensure(not app.permit(first, 64, 129)['allowed'], '交接后旧票整段核验仍应拒绝')
+
+    # 用首笔自己返回的旧坐标复核，仍还原交接前的前缀；绝不拿新边界配旧票放行。
+    audit_old = app.recheck(first['ticket'], '斜轨', 64, 129, reach['revision'], reach['clock'])
+    ensure(audit_old['advance_to'] == 128 and audit_old['writable_bytes'] == 64
+           and audit_old['reason'] == 'outside_ticket', '旧版本复核被现行边界污染')
+    return {'reach_to': reach['advance_to'], 'prefix_bytes': reach['writable_bytes'],
+            'stop': reach['stop_reason']['detail'], 'zero_at_128': from_128['writable_bytes'],
+            'post_handoff': retry['reason'], 'pinned_old_ticket': True,
+            'handoff_revision': receipt['revision'], 'recheck': audit['revision']}
+
+
+def prefix_load(app, contrast):
+    """128 active tickets, two handoffs and background compaction overlapping
+    four lanes issuing 32 prefix verifications; one round must finish <=750ms."""
+    main = app.grant(0, 128)
+    neighbor = app.grant(128, 192, owner='渡线')
+    fillers = []
+    for index in range(126):
+        start = 4096 + index * 64
+        fillers.append(app.grant(start, start + 32, owner=f'巡线{index % 4}'))
+    ensure(len(app.grants()['grants']) == 128, '压力场景需要 128 张活动票')
+    app.job('flush')
+    compact_key = app.call('compact', {}, 202)['job']
+
+    handoff_failures = []
+
+    def two_handoffs():
+        try:
+            for index in (0, 1):
+                grant = fillers[index]
+                transfer(app, grant, grant['start'] + 4, grant['end'] - 4, owner='北槽')
+        except Exception as exc:  # noqa: BLE001 - recorded and asserted by the caller
+            handoff_failures.append(repr(exc))
+
+    body = dict(ticket=main['ticket'], arena='斜轨', start=64, end=129, mode='prefix')
+    handoff_thread = Thread(target=two_handoffs)
+    started = perf_counter()
+    handoff_thread.start()
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futures = [pool.submit(app.call, 'permit', body) for _ in range(32)]
+        results = [future.result() for future in futures]
+    round_ms = (perf_counter() - started) * 1000
+    handoff_thread.join()
+
+    ensure(not handoff_failures, f'两次交接失败：{handoff_failures}')
+    ensure(len(results) == 32, '应拿齐 32 笔核验结果')
+    ensure(all(r['advance_to'] == 128 and r['writable_bytes'] == 64
+               and r['reason'] == 'outside_ticket' and r['clock'] == 0 for r in results),
+           '并发期间前缀裁决不一致')
+    ensure(round_ms <= 750, f'单轮核验耗时 {round_ms:.1f}ms，超过 750ms 预算')
+
+    compact_result = app.wait(compact_key)
+    rechecks = [app.recheck(main['ticket'], '斜轨', 64, 129, r['revision'], r['clock']) for r in results]
+    ensure(all(r['advance_to'] == 128 and r['writable_bytes'] == 64 for r in rechecks),
+           '每笔许可无法用自身版本/时钟复核')
+    return {'active_tickets': 128, 'permits': 32, 'lanes': 4, 'round_ms': round(round_ms, 3),
+            'budget_ms': 750, 'handoffs': 2, 'compact_versions': compact_result.get('versions'),
+            'rechecks': len(rechecks), 'contrast': contrast}
 
 
 def renew(app, contrast):
@@ -194,8 +316,10 @@ def recovery(root, mode):
     return {'revision': before['revision'], 'clock': before['clock'], 'state': grant_shapes(before['grants']), 'reopens': reports}
 
 
-CASES = {'allocate': allocate, 'dual': dual, 'handoff': handoff, 'permit': permit, 'renew': renew,
-         'release': release, 'clock': clock, 'views': views, 'flush': flush, 'compact': compact, 'concurrent': concurrent}
+CASES = {'allocate': allocate, 'dual': dual, 'handoff': handoff, 'permit': permit,
+         'prefix': prefix, 'prefix-load': prefix_load, 'renew': renew,
+         'release': release, 'clock': clock, 'views': views, 'flush': flush,
+         'compact': compact, 'concurrent': concurrent}
 
 
 def main():
